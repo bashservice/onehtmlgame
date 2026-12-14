@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PRL Racing: Legendy i Prototypy (MIT License)</title>
+    <!--
+    ================================================================================
+    PRL RACING: LEGENDY I PROTOTYPY
+    Copyright (c) 2026 Autorzy Projektu PRL Racing
+
+    LICENCJA MIT (MIT License):
+    Niniejszym udziela się bezpłatnie każdej osobie kopii tego oprogramowania
+    i powiązanych z nim plików dokumentacji („Oprogramowanie”) prawa do używania
+    Oprogramowania bez ograniczeń, w tym bez ograniczeń prawa do używania,
+    kopiowania, modyfikowania, łączenia, publikowania, dystrybuowania,
+    sublicencjonowania i/lub sprzedaży kopii Oprogramowania, a także zezwalania
+    osobom, którym Oprogramowanie jest dostarczane, aby to czyniły, z zastrzeżeniem
+    następujących warunków:
+
+    Powyższa nota o prawach autorskich oraz niniejsza nota o zezwoleniu muszą być
+    dołączone do wszystkich kopii lub istotnych części Oprogramowania.
+
+    OPROGRAMOWANIE JEST DOSTARCZANE „TAK JAK JEST”, BEZ JAKIEJKOLWIEK GWARANCJI,
+    WYRAŹNEJ LUB DOROZUMIANEJ, W TYM MIĘDZY INNYMI GWARANCJI PRZYDATNOŚCI HANDLOWEJ,
+    PRZYDATNOŚCI DO OKREŚLONEGO CELU ORAZ NIENARUSZANIA PRAW.
+    ================================================================================
+    -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --prl-red: #c8102e;
+            --prl-cream: #f4ebd9;
+            --prl-dark: #1a1918;
+            --prl-panel: #272522;
+            --prl-gold: #eab308;
+            --prl-green: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #11100f;
+            color: var(--prl-cream);
+            font-family: 'Chakra Petch', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        .font-mono-retro {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Efekt CRT / Scanlines */
+        .crt-overlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.65);
+        }
+
+        .crt-disabled .crt-overlay {
+            display: none;
+        }
+
+        /* Stylizowane przyciski retro FSO */
+        .btn-prl {
+            background: linear-gradient(180deg, #3c3833 0%, #24211e 100%);
+            border: 2px solid #6b6359;
+            border-bottom-width: 4px;
+            color: var(--prl-cream);
+            transition: all 0.1s ease;
+            text-shadow: 1px 1px 0 #000;
+            cursor: pointer;
+        }
+
+        .btn-prl:hover:not(:disabled) {
+            background: linear-gradient(180deg, #4f4a43 0%, #2e2b27 100%);
+            border-color: #eab308;
+            transform: translateY(-1px);
+        }
+
+        .btn-prl:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-prl:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-prl-red {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            border: 2px solid #f87171;
+            border-bottom-width: 4px;
+            color: #fff;
+        }
+
+        .btn-prl-red:hover:not(:disabled) {
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+            border-color: #fef08a;
+        }
+
+        .btn-prl-green {
+            background: linear-gradient(180deg, #16a34a 0%, #166534 100%);
+            border: 2px solid #4ade80;
+            border-bottom-width: 4px;
+            color: #fff;
+        }
+
+        .panel-fso {
+            background-color: var(--prl-panel);
+            border: 2px solid #4a453e;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-bar-bg {
+            background: #141312;
+            border: 1px solid #4a453e;
+            height: 12px;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1918;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #575149;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #eab308;
+        }
+
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .touch-btn {
+            background: rgba(39, 37, 34, 0.78);
+            border: 2px solid rgba(244, 235, 217, 0.45);
+            backdrop-filter: blur(4px);
+            touch-action: manipulation;
+        }
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(234, 179, 8, 0.6);
+            border-color: #eab308;
+        }
+    </style>
+</head>
+<body class="crt-enabled">
+
+    <!-- Nakładka efektu CRT -->
+    <div class="crt-overlay" id="crtOverlay"></div>
+
+    <!-- Powiadomienia w stylu stempla PRL -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- GÓRNY PASEK NAWIGACJI -->
+    <header id="topBar" class="bg-[#1f1d1a] border-b-2 border-[#4a453e] px-3 py-2 sm:px-6 sm:py-3 flex flex-wrap items-center justify-between gap-2 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-[#c8102e] border-2 border-[#f4ebd9] flex items-center justify-center shadow-md shrink-0">
+                <span class="font-bold text-white text-sm tracking-tighter">FSO</span>
+            </div>
+            <div>
+                <h1 class="font-pixel text-xs sm:text-base text-[#eab308] tracking-wide leading-tight">PRL RACING</h1>
+                <p class="text-[11px] sm:text-xs text-stone-400 uppercase tracking-widest">Legendy i Prototypy • Edycja Archiwalna</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="bg-[#121110] border border-[#575149] rounded-lg px-3 py-1.5 flex items-center gap-2">
+                <span class="text-xs text-stone-400 uppercase">Kasa PKO:</span>
+                <span id="playerMoneyDisplay" class="font-mono-retro text-xl sm:text-2xl text-emerald-400 font-bold">2 500 zł</span>
+            </div>
+
+            <button id="toggleSoundBtn" class="btn-prl px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="Dźwięk">
+                <span id="soundIcon">🔊</span> <span class="hidden sm:inline">Dźwięk</span>
+            </button>
+
+            <button id="toggleCrtBtn" class="btn-prl px-2.5 py-1.5 rounded-lg text-xs font-semibold" title="Efekt CRT">
+                📺 CRT
+            </button>
+
+            <button id="openLicenseBtn" class="btn-prl px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-300">
+                📜 Licencja MIT
+            </button>
+        </div>
+    </header>
+
+    <!-- GŁÓWNY KONTENER -->
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+
+        <!-- EKRAN 1: MENU GŁÓWNE / GARAŻ / WARSZTAT / HISTORIA / TRASY -->
+        <section id="hubScreen" class="flex-1 flex flex-col max-w-7xl w-full mx-auto p-3 sm:p-5 gap-4">
+
+            <!-- Pasek zakładek -->
+            <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button data-tab="garage" class="tab-btn btn-prl py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider border-amber-400 bg-stone-800 text-amber-300">
+                    🚗 Garaż i Salon
+                </button>
+                <button data-tab="workshop" class="tab-btn btn-prl py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider">
+                    🔧 Warsztat
+                </button>
+                <button data-tab="history" class="tab-btn btn-prl py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider">
+                    📚 Archiwum PRL
+                </button>
+                <button data-tab="tracks" class="tab-btn btn-prl-red py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider">
+                    🏁 Wybór Trasy
+                </button>
+            </nav>
+
+            <!-- ZAKŁADKA 1: GARAŻ -->
+            <div id="tab-garage" class="tab-content flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 panel-fso rounded-xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span id="carCategoryBadge" class="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">Klasyk PRL</span>
+                            <span id="carYearBadge" class="font-mono-retro text-lg text-stone-400">Rok: 1972</span>
+                        </div>
+                        <h2 id="carNameTitle" class="text-xl sm:text-2xl font-bold text-white">FSO Syrena 105</h2>
+                        <p id="carDescText" class="text-xs sm:text-sm text-stone-300 mt-1 leading-relaxed">
+                            Królowa polskich szos z dwusuwowym silnikiem S-31. Niezawodna w swej prostocie.
+                        </p>
+                    </div>
+
+                    <div class="relative bg-[#151412] border-2 border-[#3f3b35] rounded-xl overflow-hidden flex items-center justify-center h-48 sm:h-56">
+                        <canvas id="previewCanvas" class="w-full h-full"></canvas>
+                        <div class="absolute bottom-2 left-2 right-2 flex justify-between items-center text-[11px] text-stone-400 px-2">
+                            <span id="carEngineInfo">Silnik: 842 cm³ (40 KM)</span>
+                            <span id="carDriveInfo">Napęd: Przód</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 bg-[#1b1917] p-3 rounded-xl border border-[#38342f]">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-stone-300 font-semibold">Prędkość Maksymalna</span>
+                                <span id="statSpeedVal" class="font-mono-retro text-base text-amber-400">125 km/h</span>
+                            </div>
+                            <div class="stat-bar-bg">
+                                <div id="statSpeedBar" class="stat-bar-fill bg-gradient-to-r from-amber-600 to-yellow-400" style="width: 40%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-stone-300 font-semibold">Przyspieszenie</span>
+                                <span id="statAccelVal" class="font-mono-retro text-base text-emerald-400">3.5 / 10</span>
+                            </div>
+                            <div class="stat-bar-bg">
+                                <div id="statAccelBar" class="stat-bar-fill bg-gradient-to-r from-emerald-600 to-green-400" style="width: 35%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-stone-300 font-semibold">Prowadzenie</span>
+                                <span id="statHandlingVal" class="font-mono-retro text-base text-sky-400">4.0 / 10</span>
+                            </div>
+                            <div class="stat-bar-bg">
+                                <div id="statHandlingBar" class="stat-bar-fill bg-gradient-to-r from-sky-600 to-cyan-400" style="width: 40%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="carActionArea" class="pt-1">
+                        <button id="buyOrSelectCarBtn" class="w-full btn-prl-green py-3 rounded-xl font-bold text-sm sm:text-base uppercase tracking-wider">
+                            Wybrany Pojazd
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 panel-fso rounded-xl p-4 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="font-bold text-sm sm:text-base uppercase tracking-wider text-amber-300">
+                            Katalog Pojazdów FSO / FSM / ZSD (12 Modeli)
+                        </h3>
+                        <div class="flex gap-1.5 text-xs">
+                            <button class="filter-car-btn btn-prl px-2.5 py-1 rounded-lg border-amber-400" data-filter="all">Wszystkie</button>
+                            <button class="filter-car-btn btn-prl px-2.5 py-1 rounded-lg" data-filter="classic">Seryjne</button>
+                            <button class="filter-car-btn btn-prl px-2.5 py-1 rounded-lg" data-filter="prototype">Prototypy</button>
+                        </div>
+                    </div>
+
+                    <div id="carGridList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto max-h-[500px] pr-1"></div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 2: WARSZTAT -->
+            <div id="tab-workshop" class="tab-content hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 panel-fso rounded-xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-amber-400 font-bold">Stanowisko Polmozbyt</span>
+                        <h2 id="workshopCarName" class="text-xl sm:text-2xl font-bold text-white mt-0.5">FSO Syrena 105</h2>
+                    </div>
+
+                    <div class="relative bg-[#151412] border-2 border-[#3f3b35] rounded-xl overflow-hidden flex items-center justify-center h-48 sm:h-56">
+                        <canvas id="workshopCanvas" class="w-full h-full"></canvas>
+                        <div class="absolute top-2 right-2 bg-black/70 px-2.5 py-1 rounded text-xs text-stone-300 border border-stone-700">
+                            Lakier: <span id="currentColorName" class="text-amber-300 font-semibold">Kość Słoniowa</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#1b1917] p-3 rounded-xl border border-[#38342f] space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">V-max po tuningu:</span>
+                            <span id="wsSpeedText" class="font-bold text-amber-400 font-mono-retro text-lg">125 km/h</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Przyspieszenie:</span>
+                            <span id="wsAccelText" class="font-bold text-emerald-400 font-mono-retro text-lg">3.5 / 10</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Prowadzenie:</span>
+                            <span id="wsHandlingText" class="font-bold text-sky-400 font-mono-retro text-lg">4.0 / 10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 panel-fso rounded-xl p-4 flex flex-col gap-4 overflow-y-auto max-h-[560px]">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-bold text-sm sm:text-base uppercase text-amber-300">🎨 Lakiernia (Koszt: 300 zł)</h3>
+                        </div>
+                        <div id="paintPaletteGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    </div>
+                    <hr class="border-stone-700">
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base uppercase text-amber-300 mb-2">⚙️ Ulepszenia Podzespołów</h3>
+                        <div id="upgradesList" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 3: ARCHIWUM I HISTORIA (NOWY MODUŁ) -->
+            <div id="tab-history" class="tab-content hidden flex-1 panel-fso rounded-xl p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto max-h-[620px]">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-700 pb-3">
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-bold text-amber-300 uppercase">📚 Archiwum Motoryzacji PRL</h2>
+                        <p class="text-xs sm:text-sm text-stone-300">Fakty, dokumenty archiwalne i specyfikacje techniczne polskich konstruktorów.</p>
+                    </div>
+                    <div id="historyCarTabs" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div id="historyContentArea" class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                    <!-- Wypełniane dynamicznie -->
+                </div>
+            </div>
+
+            <!-- ZAKŁADKA 4: WYBÓR TRASY -->
+            <div id="tab-tracks" class="tab-content hidden flex-1 flex flex-col gap-4">
+                <div class="panel-fso rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-amber-300 uppercase">Wybierz Trasę Rajdu PRL</h2>
+                        <p class="text-xs text-stone-300">Wygrywaj wyścigi i zdobywaj fundusze na rozwój floty!</p>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-[#161513] p-2 rounded-xl border border-stone-700">
+                        <span class="text-xs text-stone-300 font-semibold">Skrzynia:</span>
+                        <button id="gearModeAutoBtn" class="btn-prl px-3 py-1 rounded-lg text-xs font-bold border-amber-400 text-amber-300">Automat</button>
+                        <button id="gearModeManualBtn" class="btn-prl px-3 py-1 rounded-lg text-xs font-bold">Manual (A/Z)</button>
+                    </div>
+                </div>
+
+                <div id="tracksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1"></div>
+            </div>
+
+        </section>
+
+        <!-- EKRAN 2: ROZGRYWKA -->
+        <section id="raceScreen" class="hidden fixed inset-0 z-40 bg-black flex flex-col">
+            <div class="absolute top-0 left-0 right-0 z-10 p-2 sm:p-4 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                <div class="bg-black/75 border-2 border-[#6b6359] rounded-xl px-3 py-2 backdrop-blur-sm flex items-center gap-4">
+                    <div>
+                        <div class="text-[10px] uppercase text-stone-400">Pozycja</div>
+                        <div id="hudPosition" class="font-pixel text-base sm:text-xl text-amber-400">1/6</div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-stone-700"></div>
+                    <div>
+                        <div class="text-[10px] uppercase text-stone-400">Dystans</div>
+                        <div id="hudProgress" class="font-mono-retro text-xl sm:text-2xl text-white">0%</div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-stone-700"></div>
+                    <div>
+                        <div class="text-[10px] uppercase text-stone-400">Czas</div>
+                        <div id="hudTime" class="font-mono-retro text-xl sm:text-2xl text-emerald-400">00:00.0</div>
+                    </div>
+                </div>
+
+                <div id="raceBannerBox" class="hidden sm:flex flex-col items-center bg-black/70 border border-stone-700 rounded-xl px-4 py-1.5">
+                    <span id="hudTrackTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Szosa Mazurska</span>
+                    <span id="hudCarTitle" class="text-[11px] text-stone-300">FSO Syrena 105</span>
+                </div>
+
+                <div class="pointer-events-auto flex gap-2">
+                    <button id="hornBtn" class="btn-prl px-3 py-2 rounded-xl text-xs font-bold" title="Klakson (H)">📯</button>
+                    <button id="abortRaceBtn" class="btn-prl-red px-3 py-2 rounded-xl text-xs font-bold uppercase">✖ Przerwij</button>
+                </div>
+            </div>
+
+            <canvas id="raceCanvas" class="w-full h-full block"></canvas>
+
+            <div class="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none flex items-end gap-3">
+                <div class="bg-[#181715]/90 border-2 border-[#6b6359] rounded-2xl px-4 py-2 sm:px-6 sm:py-3 shadow-2xl flex items-center gap-4 sm:gap-6">
+                    <div class="text-center">
+                        <div id="hudSpeed" class="font-pixel text-xl sm:text-3xl text-amber-400 tracking-wider">0</div>
+                        <div class="text-[10px] uppercase text-stone-400 font-bold mt-0.5">KM/H</div>
+                    </div>
+
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-black border-2 border-amber-500/60 flex flex-col items-center justify-center">
+                        <span class="text-[9px] text-stone-400 uppercase">Bieg</span>
+                        <span id="hudGear" class="font-pixel text-sm sm:text-lg text-emerald-400">1</span>
+                    </div>
+
+                    <div class="w-32 sm:w-48">
+                        <div class="flex justify-between text-[10px] text-stone-400 font-mono-retro mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span class="text-red-400">6</span><span class="text-red-500">7 RPM</span>
+                        </div>
+                        <div id="rpmBarContainer" class="h-3.5 sm:h-4 bg-black border border-stone-600 rounded p-0.5 flex gap-0.5"></div>
+                        <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+                            <span id="hudGearModeLabel">AUTOMAT</span>
+                            <span class="hidden sm:inline">STRZAŁKI / WASD</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="mobileControls" class="md:hidden absolute inset-x-0 bottom-20 z-20 px-3 flex justify-between items-end pointer-events-none">
+                <div class="flex gap-2 pointer-events-auto">
+                    <button id="touchLeft" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-2xl text-white font-bold">◀</button>
+                    <button id="touchRight" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-2xl text-white font-bold">▶</button>
+                </div>
+
+                <div class="flex items-end gap-2 pointer-events-auto">
+                    <div id="touchManualGears" class="hidden flex-col gap-1.5 mr-1">
+                        <button id="touchGearUp" class="touch-btn w-12 h-11 rounded-xl text-xs font-bold text-emerald-300">+Bieg</button>
+                        <button id="touchGearDown" class="touch-btn w-12 h-11 rounded-xl text-xs font-bold text-amber-300">-Bieg</button>
+                    </div>
+                    <button id="touchBrake" class="touch-btn w-14 h-16 rounded-2xl flex items-center justify-center text-xs font-bold text-red-300 uppercase">Ham.</button>
+                    <button id="touchGas" class="touch-btn w-16 h-20 rounded-2xl flex items-center justify-center text-sm font-bold text-emerald-300 uppercase">GAZ</button>
+                </div>
+            </div>
+
+            <div id="raceFinishModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="panel-fso rounded-2xl max-w-md w-full p-6 text-center border-2 border-amber-400 shadow-2xl">
+                    <div id="finishTrophy" class="text-5xl mb-2">🏆</div>
+                    <h2 id="finishTitle" class="font-pixel text-lg sm:text-xl text-amber-400 mb-2">META OSIĄGNIĘTA!</h2>
+                    <p id="finishSubtitle" class="text-sm text-stone-300 mb-4">Zająłeś 1. miejsce!</p>
+
+                    <div class="bg-[#161513] rounded-xl p-4 border border-stone-700 space-y-2 text-sm mb-5">
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Miejsce:</span>
+                            <span id="finishPosText" class="font-bold text-white">1 / 6</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Czas przejazdu:</span>
+                            <span id="finishTimeText" class="font-mono-retro text-lg text-sky-400">01:12.4</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-stone-400">Premia PKO:</span>
+                            <span id="finishPrizeText" class="font-mono-retro text-xl font-bold text-emerald-400">+1 200 zł</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button id="retryRaceBtn" class="flex-1 btn-prl py-3 rounded-xl font-bold text-xs sm:text-sm uppercase">↻ Powtórz</button>
+                        <button id="backToGarageBtn" class="flex-1 btn-prl-green py-3 rounded-xl font-bold text-xs sm:text-sm uppercase">🏁 Garaż</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL LICENCJI MIT -->
+    <div id="licenseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="panel-fso rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-3">
+                <h2 class="font-bold text-lg text-amber-400">📜 O Grze i Licencja MIT</h2>
+                <button id="closeLicenseBtn" class="btn-prl px-3 py-1 rounded-lg text-xs font-bold">✕ Zamknij</button>
+            </div>
+            <div class="overflow-y-auto text-xs sm:text-sm text-stone-300 space-y-3 pr-2 leading-relaxed">
+                <p>
+                    <strong>PRL Racing: Legendy i Prototypy</strong> to gra arkadowo-symulacyjna z otwartą licencją MIT. Wszystkie modele i opisy historyczne bazują na dokumentacji archiwalnej polskiej motoryzacji.
+                </p>
+                <div class="bg-[#141312] p-3 rounded-xl border border-stone-700 font-mono text-xs text-stone-300">
+                    <p class="text-amber-400 font-bold mb-1">MIT License</p>
+                    <p>Copyright (c) 2026 Twórcy PRL Racing</p>
+                    <p class="mt-2">Permission is hereby granted, free of charge, to any person obtaining a copy of this software...</p>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <span class="text-xs text-stone-400">Sterowanie: Strzałki / WASD, Spacja - Klakson, A/Z - Biegi</span>
+                    <button id="resetSaveBtn" class="btn-prl-red px-3 py-1.5 rounded-lg text-xs font-bold">🗑️ Resetuj postęp</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * PRL RACING: LEGENDY I PROTOTYPY - SILNIK GRY (MIT LICENSE)
+     * ============================================================================
+     */
+
+    const PRL_CARS = [
+        {
+            id: 'syrena105',
+            name: 'FSO Syrena 105',
+            category: 'classic',
+            year: 1972,
+            price: 0,
+            engine: '842 cm³ S-31 (2-suw, 40 KM)',
+            drive: 'Przód (FWD)',
+            soundType: 'twoStroke',
+            baseSpeed: 125,
+            baseAccel: 3.4,
+            baseHandling: 4.2,
+            defaultColor: '#f4ebd9',
+            bodyShape: 'syrena',
+            desc: 'Królowa polskich szos z dwusuwowym silnikiem S-31. Niezawodna w swej prostocie.',
+            history: 'Syrena 105 to ostatnia ewolucyjna wersja polskiego samochodu osobowego zaprojektowanego od podstaw w latach 50. Posiadała charakterystyczne drzwi otwierane „pod wiatr” (od słupka środkowego) oraz dwusuwowy, trzycylindrowy silnik S-31. Pomimo spartańskich warunków i archaicznej konstrukcji, była przez dekady podstawowym środkiem transportu polskich rodzin.'
+        },
+        {
+            id: 'smyk',
+            name: 'SFM Smyk B30',
+            category: 'prototype',
+            year: 1957,
+            price: 1200,
+            engine: '349 cm³ S03 (15 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'twoStroke',
+            baseSpeed: 105,
+            baseAccel: 4.5,
+            baseHandling: 6.5,
+            defaultColor: '#f5efe6',
+            bodyShape: 'smyk',
+            desc: 'Niezwykły mikrosamochód z Warszawskiej Fabryki Motocykli z wejściem od przodu.',
+            history: 'Smyk B30 zaprojektowany został z myślą o zmotoryzowaniu robotniczych rodzin. Posiadał jedyne w swoim rodzaju nadwozie z drzwiami w przedniej ścianie pojazdu, otwieranymi wraz z kolumną kierowniczą. Napędzany zmodyfikowanym silnikiem motocyklowym Junak, powstał w krótkiej serii próbnej.'
+        },
+        {
+            id: 'warszawa20',
+            name: 'FSO Warszawa M20',
+            category: 'classic',
+            year: 1951,
+            price: 1800,
+            engine: '2120 cm³ M-20 (50 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'fourCyl',
+            baseSpeed: 132,
+            baseAccel: 3.6,
+            baseHandling: 3.8,
+            defaultColor: '#7a8288',
+            bodyShape: 'warszawa',
+            desc: 'Pierwszy seryjny samochód osobowy produkowany w Polsce Ludowej po II wojnie światowej.',
+            history: 'Warszawa M20 opierała się na radzieckiej licencji samochodu GAZ-M20 Pobieda. Montowana w FSO na Żeraniu, stała się symbolem odbudowy kraju. Solidna rama i pancerna konstrukcja czyniły ją idealną taksówką oraz wozem urzędowym.'
+        },
+        {
+            id: 'nysa522',
+            name: 'ZSD Nysa 522',
+            category: 'classic',
+            year: 1975,
+            price: 2200,
+            engine: '2120 cm³ S-21 (70 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'fourCyl',
+            baseSpeed: 130,
+            baseAccel: 4.0,
+            baseHandling: 3.5,
+            defaultColor: '#3b82f6',
+            bodyShape: 'nysa',
+            desc: 'Kultowy polski dostawczak i niezastąpiony furgon Milicji Obywatelskiej oraz Pogotowia Ratunkowego.',
+            history: 'Produkowana w Zakładach Samochodowych w Nysie, Nysa 522 opierała się na podzespolach Warszawy. Jej charakterystyczna, przeszklona sylwetka i wysokie nadwozie służyły jako karetki pogotowia, radiowozy oraz furgonetki pocztowe w całym bloku wschodnim.'
+        },
+        {
+            id: 'syrena110',
+            name: 'FSO Syrena 110',
+            category: 'prototype',
+            year: 1965,
+            price: 3400,
+            engine: '998 cm³ 4-suw (45 KM)',
+            drive: 'Przód (FWD)',
+            soundType: 'fourCyl',
+            baseSpeed: 142,
+            baseAccel: 4.8,
+            baseHandling: 5.5,
+            defaultColor: '#f8fafc',
+            bodyShape: 'syrena110',
+            desc: 'Nowoczesny polski hatchback z lat 60., wyprzedzający epokę o całą dekadę.',
+            history: 'Syrena 110 była próbą stworzenia nowoczesnego, trzydrzwiowego auta miejskiego z przednim napędem. Posiadała świetną aerodynamikę i wygodne wnętrze, jednak z powodów politycznych i ekonomicznych nigdy nie wdrożono jej do masowej produkcji.'
+        },
+        {
+            id: 'beskid106',
+            name: 'FSM Beskid 106',
+            category: 'prototype',
+            year: 1983,
+            price: 4200,
+            engine: '703 cm³ (30 KM)',
+            drive: 'Przód (FWD)',
+            soundType: 'twoStroke',
+            baseSpeed: 148,
+            baseAccel: 5.2,
+            baseHandling: 6.8,
+            defaultColor: '#eab308',
+            bodyShape: 'beskid',
+            desc: 'Rewolucyjny jednobryłowy polski prototyp o współczynniku oporu powietrza Cx=0,29.',
+            history: 'FSM Beskid 106 z Ośrodka Badawczo-Rozwojowego w Bielsku-Białej wyprzedził zachodnie trendy na auta jednobryłowe. Z powodów braku funduszy projekt zamrożono, a unikalny design przypomina francuskie auta miejskie z lat 90.'
+        },
+        {
+            id: 'polonez1500',
+            name: 'FSO Polonez 1500 / 2000',
+            category: 'classic',
+            year: 1978,
+            price: 4800,
+            engine: '1995 cm³ DOHC (112 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'sport',
+            baseSpeed: 175,
+            baseAccel: 6.2,
+            baseHandling: 5.8,
+            defaultColor: '#dc2626',
+            bodyShape: 'polonez',
+            desc: 'Nowoczesny liftback zaprojektowany we Włoszech, rajdowa duma Fabryki Samochodów Osobowych.',
+            history: 'Polonez połączył włoski styl projektu Giorgetto Giugiaro z podzespołami Fiata 125p. Wersje rajdowe z silnikami DOHC i turbodoładowaniem walczyły na trasach mistrzostw świata, a cywilne odmiany stały się marzeniem Polaków.'
+        },
+        {
+            id: 'warszawa210',
+            name: 'FSO Warszawa 210',
+            category: 'prototype',
+            year: 1964,
+            price: 5600,
+            engine: '2450 cm³ R6 (85 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'fourCyl',
+            baseSpeed: 168,
+            baseAccel: 5.8,
+            baseHandling: 5.4,
+            defaultColor: '#27272a',
+            bodyShape: 'warszawa210',
+            desc: 'Ekskluzywna limuzyna z rzędowym silnikiem sześciocylindrowym.',
+            history: 'Warszawa 210 miała zastąpić wysłużoną Warszawę M20. Nowoczesne, kanciaste nadwozie nawiązywało do amerykańskich i zachodnioeuropejskich trendów. Powstało kilka prototypów z mocnym silnikiem R6.'
+        },
+        {
+            id: 'fsowars',
+            name: 'FSO Wars 1.3',
+            category: 'prototype',
+            year: 1986,
+            price: 6800,
+            engine: '1298 cm³ OHC (65 KM)',
+            drive: 'Przód (FWD)',
+            soundType: 'fourCyl',
+            baseSpeed: 172,
+            baseAccel: 6.5,
+            baseHandling: 7.2,
+            defaultColor: '#94a3b8',
+            bodyShape: 'wars',
+            desc: 'Prototypowy polski hatchback mający zastąpić wysłużoną rodzinę Dużego Fiata.'
+        },
+        {
+            id: 'ogar1500',
+            name: 'FSO Ogar 1500',
+            category: 'prototype',
+            year: 1977,
+            price: 8500,
+            engine: '1481 cm³ (82 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'sport',
+            baseSpeed: 185,
+            baseAccel: 7.1,
+            baseHandling: 7.5,
+            defaultColor: '#cbd5e1',
+            bodyShape: 'ogar',
+            desc: 'Sportowe coupe z otwieranymi reflektorami zbudowane na podzespołach Fiata 125p.'
+        },
+        {
+            id: 'fso1300coupe',
+            name: 'FSO 1300 Coupe',
+            category: 'prototype',
+            year: 1974,
+            price: 10500,
+            engine: '1295 cm³ (75 KM)',
+            drive: 'Tył (RWD)',
+            soundType: 'sport',
+            baseSpeed: 195,
+            baseAccel: 7.8,
+            baseHandling: 8.2,
+            defaultColor: '#f1f5f9',
+            bodyShape: 'coupe1300',
+            desc: 'Futurystyczne klinowe coupe zaprojektowane przez Zdzisława Wattsona w FSO.'
+        },
+        {
+            id: 'syrenasport',
+            name: 'FSO Syrena Sport',
+            category: 'prototype',
+            year: 1960,
+            price: 14000,
+            engine: '750 cm³ Boxer (50 KM / 450 kg)',
+            drive: 'Przód (FWD)',
+            soundType: 'sport',
+            baseSpeed: 210,
+            baseAccel: 8.8,
+            baseHandling: 9.0,
+            defaultColor: '#e11d48',
+            bodyShape: 'syrenasport',
+            desc: 'Najpiękniejszy samochód polskiej motoryzacji z laminatowym nadwoziem i silnikiem bokser.',
+            history: 'Syrena Sport to legendarny polski samochód sportowy, okrzyknięty przez przagraniczną prasę „najpiękniejszym autem zza żelaznej kurtyny”. Nadwozie wykonano z lekkich tworzyw sztucznych, a silnik w układzie bokser skonstruował inż. Cezary Nawrot. Niestety prototyp został domyślnie zniszczony w latach 70.'
+        }
+    ];
+
+    const PRL_PAINTS = [
+        { id: 'ivory', name: 'Kość Słoniowa', hex: '#f4ebd9' },
+        { id: 'mexican_red', name: 'Czerwień Meksykańska', hex: '#dc2626' },
+        { id: 'canary', name: 'Kanarkowy Żółty', hex: '#eab308' },
+        { id: 'milicja', name: 'Milicyjny Niebieski', hex: '#2563eb' },
+        { id: 'pea_green', name: 'Groszkowy', hex: '#65a30d' },
+        { id: 'cherry', name: 'Wiśniowy Kasztan', hex: '#7f1d1d' },
+        { id: 'graphite', name: 'Grafitowy Metalik', hex: '#475569' },
+        { id: 'orange', name: 'Pomarańcz Lotos', hex: '#ea580c' }
+    ];
+
+    const UPGRADE_DEFINITIONS = [
+        {
+            key: 'engine',
+            name: 'Silnik i Zasilanie',
+            levels: ['Seria', 'Gaźnik Weber + Porting', 'Sportowy wałek', 'Turbo z Jelcza'],
+            costs: [0, 600, 1400, 2800]
+        },
+        {
+            key: 'gearbox',
+            name: 'Skrzynia Biegów',
+            levels: ['4-biegowa', 'Krótkie przełożenia', '5-biegowa Polonez', 'Kłowa OBRSO'],
+            costs: [0, 500, 1200, 2400]
+        },
+        {
+            key: 'suspension',
+            name: 'Zawieszenie',
+            levels: ['Fabryczne resory', 'Amortyzatory Krosno', 'Obniżone sportowe', 'Gwint Rajdowy'],
+            costs: [0, 450, 1100, 2200]
+        },
+        {
+            key: 'tires',
+            name: 'Ogumienie',
+            levels: ['Stomil Diagonalne', 'Stomil Radialne', 'Szerokie twarde', 'Stomil Slicki'],
+            costs: [0, 400, 1000, 2000]
+        }
+    ];
+
+    const PRL_TRACKS = [
+        {
+            id: 'mazury',
+            name: 'Szosa Mazurska',
+            difficulty: 'Łatwa',
+            diffColor: 'text-emerald-400',
+            length: 4800,
+            prize1st: 900,
+            prize2nd: 500,
+            prize3rd: 300,
+            aiSkill: 0.72,
+            skyTop: '#1e3a8a',
+            skyBottom: '#60a5fa',
+            grassLight: '#2d6a4f',
+            grassDark: '#1b4332',
+            roadLight: '#4b5563',
+            roadDark: '#374151',
+            rumbleLight: '#f4ebd9',
+            rumbleDark: '#dc2626',
+            lanes: 2,
+            curveIntensity: 1.0,
+            hillIntensity: 0.8,
+            sceneryType: 'forest',
+            desc: 'Malownicza asfaltowa droga wśród mazurskich lasów.'
+        },
+        {
+            id: 'gierkowka',
+            name: 'Trasa Katowicka „Gierkówka”',
+            difficulty: 'Średnia',
+            diffColor: 'text-amber-400',
+            length: 6500,
+            prize1st: 1500,
+            prize2nd: 850,
+            prize3rd: 450,
+            aiSkill: 0.84,
+            skyTop: '#0f172a',
+            skyBottom: '#94a3b8',
+            grassLight: '#4d7c0f',
+            grassDark: '#3f6212',
+            roadLight: '#334155',
+            roadDark: '#1e293b',
+            rumbleLight: '#eab308',
+            rumbleDark: '#1e293b',
+            lanes: 3,
+            curveIntensity: 0.7,
+            hillIntensity: 1.1,
+            sceneryType: 'highway',
+            desc: 'Szeroka dwupasmówka z długimi prostymi i ruchem ciężarówek.'
+        },
+        {
+            id: 'zakopianka',
+            name: 'Górska Zakopianka',
+            difficulty: 'Trudna',
+            diffColor: 'text-orange-400',
+            length: 7200,
+            prize1st: 2300,
+            prize2nd: 1300,
+            prize3rd: 700,
+            aiSkill: 0.93,
+            skyTop: '#312e81',
+            skyBottom: '#c7d2fe',
+            grassLight: '#57534e',
+            grassDark: '#44403c',
+            roadLight: '#292524',
+            roadDark: '#1c1917',
+            rumbleLight: '#ffffff',
+            rumbleDark: '#dc2626',
+            lanes: 2,
+            curveIntensity: 1.65,
+            hillIntensity: 1.7,
+            sceneryType: 'mountains',
+            desc: 'Strome podjazdy i ostre serpentyny w kierunku Tatr.'
+        },
+        {
+            id: 'zeran',
+            name: 'Tor Testowy FSO Żerań',
+            difficulty: 'Mistrzowska',
+            diffColor: 'text-red-400',
+            length: 8400,
+            prize1st: 3500,
+            prize2nd: 2000,
+            prize3rd: 1100,
+            aiSkill: 1.03,
+            skyTop: '#451a03',
+            skyBottom: '#f59e0b',
+            grassLight: '#365314',
+            grassDark: '#1a2e05',
+            roadLight: '#27272a',
+            roadDark: '#18181b',
+            rumbleLight: '#f4ebd9',
+            rumbleDark: '#c8102e',
+            lanes: 3,
+            curveIntensity: 1.4,
+            hillIntensity: 1.2,
+            sceneryType: 'track',
+            desc: 'Legendarny tor prób fabryki FSO przy zachodzie słońca.'
+        }
+    ];
+
+    const STORAGE_KEY = 'prl_racing_save_v2';
+
+    let gameState = {
+        money: 3500,
+        selectedCarId: 'syrena105',
+        ownedCars: {
+            syrena105: { color: '#f4ebd9', upgrades: { engine: 0, gearbox: 0, suspension: 0, tires: 0 } }
+        },
+        gearMode: 'auto',
+        soundEnabled: true,
+        crtEnabled: true
+    };
+
+    function loadGameState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed.money === 'number' && parsed.ownedCars) {
+                    gameState = { ...gameState, ...parsed };
+                }
+            }
+        } catch (e) {
+            console.warn('Błąd wczytywania zapisu:', e);
+        }
+    }
+
+    function saveGameState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+        } catch (e) {
+            console.warn('Błąd zapisu:', e);
+        }
+    }
+
+    function formatMoney(amount) {
+        return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' zł';
+    }
+
+    function getCarEffectiveStats(carId) {
+        const car = PRL_CARS.find(c => c.id === carId) || PRL_CARS[0];
+        const owned = gameState.ownedCars[carId];
+        const upg = owned ? owned.upgrades : { engine: 0, gearbox: 0, suspension: 0, tires: 0 };
+
+        const maxSpeed = Math.round(car.baseSpeed + upg.engine * 14 + upg.gearbox * 4);
+        const accel = Math.min(10, +(car.baseAccel + upg.gearbox * 0.65 + upg.engine * 0.35).toFixed(1));
+        const handling = Math.min(10, +(car.baseHandling + upg.suspension * 0.65 + upg.tires * 0.6).toFixed(1));
+
+        return { ...car, color: owned ? owned.color : car.defaultColor, upgrades: upg, maxSpeed, accel, handling };
+    }
+
+    // ----------------------------------------------------------------------------
+    // AUDIO ENGINE (WEB AUDIO API)
+    // ----------------------------------------------------------------------------
+    class RetroAudioEngine {
+        constructor() {
+            this.ctx = null;
+            this.engineOsc1 = null;
+            this.engineOsc2 = null;
+            this.engineGain = null;
+            this.isRunning = false;
+        }
+
+        init() {
+            if (this.ctx) return;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+
+        startEngine(soundType = 'fourCyl') {
+            if (!gameState.soundEnabled) return;
+            this.init();
+            if (!this.ctx) return;
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            this.stopEngine();
+
+            this.engineOsc1 = this.ctx.createOscillator();
+            this.engineOsc2 = this.ctx.createOscillator();
+            this.engineGain = this.ctx.createGain();
+            const filter = this.ctx.createBiquadFilter();
+
+            if (soundType === 'twoStroke') {
+                this.engineOsc1.type = 'sawtooth';
+                this.engineOsc2.type = 'square';
+                filter.type = 'bandpass';
+                filter.frequency.value = 320;
+            } else if (soundType === 'sport') {
+                this.engineOsc1.type = 'sawtooth';
+                this.engineOsc2.type = 'triangle';
+                filter.type = 'lowpass';
+                filter.frequency.value = 480;
+            } else {
+                this.engineOsc1.type = 'triangle';
+                this.engineOsc2.type = 'sawtooth';
+                filter.type = 'lowpass';
+                filter.frequency.value = 260;
+            }
+
+            this.engineOsc1.frequency.value = 55;
+            this.engineOsc2.frequency.value = 110;
+            this.engineGain.gain.value = 0.05;
+
+            this.engineOsc1.connect(filter);
+            this.engineOsc2.connect(filter);
+            filter.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+
+            this.engineOsc1.start();
+            this.engineOsc2.start();
+            this.isRunning = true;
+        }
+
+        updateEngine(rpmRatio, soundType = 'fourCyl') {
+            if (!this.isRunning || !this.ctx || !gameState.soundEnabled) return;
+            const now = this.ctx.currentTime;
+            const baseFreq = soundType === 'twoStroke' ? 52 + rpmRatio * 145 : 38 + rpmRatio * 115;
+            this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+            this.engineOsc2.frequency.setTargetAtTime(baseFreq * (soundType === 'twoStroke' ? 1.5 : 2.0), now, 0.04);
+            this.engineGain.gain.setTargetAtTime(0.04 + rpmRatio * 0.04, now, 0.05);
+        }
+
+        stopEngine() {
+            if (this.engineOsc1) {
+                try { this.engineOsc1.stop(); this.engineOsc1.disconnect(); } catch(e){}
+                this.engineOsc1 = null;
+            }
+            if (this.engineOsc2) {
+                try { this.engineOsc2.stop(); this.engineOsc2.disconnect(); } catch(e){}
+                this.engineOsc2 = null;
+            }
+            this.isRunning = false;
+        }
+
+        playBeep(freq = 440, duration = 0.1, type = 'square', vol = 0.08) {
+            if (!gameState.soundEnabled) return;
+            this.init();
+            if (!this.ctx) return;
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        }
+
+        playHorn() {
+            this.playBeep(340, 0.25, 'sawtooth', 0.09);
+            setTimeout(() => this.playBeep(425, 0.25, 'sawtooth', 0.09), 20);
+        }
+
+        playCash() {
+            this.playBeep(587.33, 0.09, 'square', 0.07);
+            setTimeout(() => this.playBeep(880, 0.18, 'square', 0.08), 80);
+        }
+
+        playFanfare() {
+            [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => {
+                setTimeout(() => this.playBeep(n, 0.22, 'square', 0.08), i * 110);
+            });
+        }
+    }
+
+    const audio = new RetroAudioEngine();
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+            info: 'border-amber-400 bg-[#24211d] text-amber-100',
+            success: 'border-emerald-400 bg-[#182920] text-emerald-100',
+            error: 'border-red-400 bg-[#2b1818] text-red-100'
+        };
+        el.className = `border-2 ${colors[type] || colors.info} px-3.5 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateX(20px)';
+            setTimeout(() => el.remove(), 300);
+        }, 2800);
+    }
+
+    function shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const G = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    // ----------------------------------------------------------------------------
+    // RENDERER GRAFIKI RYNKOWEJ / W STYLU BLUEPRINT
+    // ----------------------------------------------------------------------------
+    function drawMarketCarProfile(ctx, cx, cy, scale, carObj, colorHex, wheelAngle = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        const darkBody = shadeColor(colorHex, -30);
+        const outline = '#18181b';
+        const shape = carObj.bodyShape;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 36, 122, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = outline;
+
+        if (shape === 'syrena') {
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-102, 24);
+            ctx.lineTo(-102, 6);
+            ctx.quadraticCurveTo(-100, -8, -62, -12);
+            ctx.quadraticCurveTo(-38, -42, 12, -40);
+            ctx.quadraticCurveTo(52, -35, 74, -8);
+            ctx.lineTo(102, 12);
+            ctx.lineTo(102, 24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-52, -13);
+            ctx.quadraticCurveTo(-32, -36, 6, -35);
+            ctx.quadraticCurveTo(38, -32, 58, -13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-4, -35);
+            ctx.lineTo(-6, -13);
+            ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-22, 2, 10, 3);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-95, 8);
+            ctx.lineTo(95, 8);
+            ctx.stroke();
+        } else if (shape === 'nysa') {
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-98, 26);
+            ctx.lineTo(-98, -36);
+            ctx.quadraticCurveTo(-95, -46, -82, -46);
+            ctx.lineTo(76, -46);
+            ctx.quadraticCurveTo(94, -44, 98, -16);
+            ctx.lineTo(102, 10);
+            ctx.lineTo(102, 26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-96, -12, 194, 12);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-86, -38, 42, 22);
+            ctx.fillRect(-36, -38, 42, 22);
+            ctx.fillRect(14, -38, 40, 22);
+            ctx.strokeRect(-86, -38, 42, 22);
+            ctx.strokeRect(-36, -38, 42, 22);
+            ctx.strokeRect(14, -38, 40, 22);
+        } else if (shape === 'smyk') {
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-74, 25);
+            ctx.lineTo(-76, 5);
+            ctx.lineTo(-50, -2);
+            ctx.lineTo(-34, -35);
+            ctx.lineTo(38, -35);
+            ctx.lineTo(65, -4);
+            ctx.lineTo(74, 8);
+            ctx.lineTo(72, 25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-28, -28);
+            ctx.lineTo(32, -28);
+            ctx.lineTo(50, -6);
+            ctx.lineTo(-28, -6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (shape === 'beskid') {
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-92, 25);
+            ctx.lineTo(-96, -28);
+            ctx.lineTo(-22, -36);
+            ctx.lineTo(84, -2);
+            ctx.lineTo(95, 14);
+            ctx.lineTo(92, 25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-94, 14, 186, 11);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-82, -24);
+            ctx.lineTo(-22, -31);
+            ctx.lineTo(62, -4);
+            ctx.lineTo(-82, -4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (shape === 'coupe1300' || shape === 'ogar' || shape === 'syrenasport') {
+            const isRoadster = shape === 'syrenasport';
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-112, 23);
+            ctx.lineTo(-114, 4);
+            ctx.lineTo(-58, -16);
+            if (isRoadster) {
+                ctx.lineTo(-28, -30);
+                ctx.lineTo(20, -30);
+                ctx.lineTo(38, -8);
+            } else {
+                ctx.lineTo(-24, -31);
+                ctx.lineTo(30, -31);
+                ctx.lineTo(55, -8);
+            }
+            ctx.lineTo(116, 4);
+            ctx.lineTo(112, 23);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            if (shape === 'coupe1300') {
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(-112, 5, 224, 8);
+            }
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-50, -12);
+            ctx.lineTo(-22, -26);
+            ctx.lineTo(26, -26);
+            ctx.lineTo(46, -12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = colorHex;
+            ctx.beginPath();
+            ctx.moveTo(-110, 24);
+            ctx.lineTo(-110, 2);
+            ctx.lineTo(-68, -9);
+            ctx.lineTo(-44, -33);
+            ctx.lineTo(26, -33);
+            ctx.lineTo(56, -9);
+            ctx.lineTo(110, -3);
+            ctx.lineTo(110, 24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-114, 13, 16, 11);
+            ctx.fillRect(98, 13, 16, 11);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-58, -10);
+            ctx.lineTo(-40, -28);
+            ctx.lineTo(22, -28);
+            ctx.lineTo(46, -10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        const wheelPositions = shape === 'smyk' ? [-46, 46] : [-68, 68];
+        wheelPositions.forEach(wx => {
+            ctx.fillStyle = '#121212';
+            ctx.beginPath();
+            ctx.arc(wx, 24, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(wx, 24);
+            ctx.rotate(wheelAngle);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = outline;
+            ctx.stroke();
+
+            ctx.fillStyle = '#334155';
+            for (let a = 0; a < 4; a++) {
+                const ang = (a * Math.PI) / 2;
+                ctx.fillRect(Math.cos(ang) * 5.5 - 1.5, Math.sin(ang) * 5.5 - 1.5, 3, 3);
+            }
+            ctx.restore();
+        });
+
+        ctx.restore();
+    }
+
+    // ----------------------------------------------------------------------------
+    // INTERFEJS I ARCHIWUM HISTORYCZNE
+    // ----------------------------------------------------------------------------
+    let currentCarFilter = 'all';
+    let inspectedCarId = gameState.selectedCarId;
+    let historySelectedCarId = 'syrena105';
+    let previewAnimAngle = 0;
+
+    function updateHeaderUI() {
+        document.getElementById('playerMoneyDisplay').textContent = formatMoney(gameState.money);
+        document.getElementById('soundIcon').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        document.body.classList.toggle('crt-disabled', !gameState.crtEnabled);
+    }
+
+    function renderCarGrid() {
+        const grid = document.getElementById('carGridList');
+        grid.innerHTML = '';
+        const filtered = PRL_CARS.filter(c => currentCarFilter === 'all' || c.category === currentCarFilter);
+
+        filtered.forEach(car => {
+            const isOwned = Boolean(gameState.ownedCars[car.id]);
+            const isSelected = gameState.selectedCarId === car.id;
+            const isInspected = inspectedCarId === car.id;
+            const stats = getCarEffectiveStats(car.id);
+
+            const card = document.createElement('div');
+            card.className = `p-3 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-2 ${
+                isInspected ? 'border-amber-400 bg-[#322e29]' : 'border-[#4a453e] bg-[#1e1c1a] hover:border-stone-500'
+            }`;
+
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
+                                car.category === 'prototype'
+                                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
+                                    : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                            }">
+                                ${car.category === 'prototype' ? 'Prototyp' : 'Klasyk'}
+                            </span>
+                            <span class="text-xs text-stone-400">${car.year}</span>
+                        </div>
+                        <h4 class="font-bold text-sm sm:text-base text-white mt-1">${car.name}</h4>
+                    </div>
+                    <div class="text-right">
+                        ${
+                            isSelected
+                                ? '<span class="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">AKTYWNY</span>'
+                                : isOwned
+                                    ? '<span class="text-[11px] font-bold bg-stone-700 text-amber-300 px-2 py-0.5 rounded-full">W GARAŻU</span>'
+                                    : `<span class="font-mono-retro text-base font-bold text-amber-400">${formatMoney(car.price)}</span>`
+                        }
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-[11px] text-stone-400 bg-black/30 p-1.5 rounded-lg">
+                    <div>V-max: <strong class="text-amber-300">${stats.maxSpeed}</strong></div>
+                    <div>Przysp: <strong class="text-emerald-300">${stats.accel}</strong></div>
+                    <div>Prow: <strong class="text-sky-300">${stats.handling}</strong></div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => {
+                inspectedCarId = car.id;
+                audio.playBeep(520, 0.04, 'triangle', 0.04);
+                renderCarGrid();
+                updateInspectedCarPanel();
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
+    function updateInspectedCarPanel() {
+        const stats = getCarEffectiveStats(inspectedCarId);
+        const isOwned = Boolean(gameState.ownedCars[inspectedCarId]);
+        const isSelected = gameState.selectedCarId === inspectedCarId;
+
+        document.getElementById('carCategoryBadge').textContent =
+            stats.category === 'prototype' ? 'Unikatowy Prototyp PRL' : 'Seryjny Klasyk PRL';
+        document.getElementById('carYearBadge').textContent = `Rok: ${stats.year}`;
+        document.getElementById('carNameTitle').textContent = stats.name;
+        document.getElementById('carDescText').textContent = stats.desc;
+        document.getElementById('carEngineInfo').textContent = `Silnik: ${stats.engine}`;
+        document.getElementById('carDriveInfo').textContent = `Napęd: ${stats.drive}`;
+
+        document.getElementById('statSpeedVal').textContent = `${stats.maxSpeed} km/h`;
+        document.getElementById('statSpeedBar').style.width = `${Math.min(100, (stats.maxSpeed / 260) * 100)}%`;
+        document.getElementById('statAccelVal').textContent = `${stats.accel} / 10`;
+        document.getElementById('statAccelBar').style.width = `${stats.accel * 10}%`;
+        document.getElementById('statHandlingVal').textContent = `${stats.handling} / 10`;
+        document.getElementById('statHandlingBar').style.width = `${stats.handling * 10}%`;
+
+        const btn = document.getElementById('buyOrSelectCarBtn');
+        if (isSelected) {
+            btn.className = 'w-full btn-prl py-3 rounded-xl font-bold text-sm sm:text-base uppercase tracking-wider border-emerald-400 text-emerald-300';
+            btn.textContent = '✓ Wybrany do jazdy';
+            btn.disabled = true;
+        } else if (isOwned) {
+            btn.className = 'w-full btn-prl-green py-3 rounded-xl font-bold text-sm sm:text-base uppercase tracking-wider';
+            btn.textContent = '🔑 Wsiądź do tego auta';
+            btn.disabled = false;
+        } else {
+            const canAfford = gameState.money >= stats.price;
+            btn.className = `w-full ${canAfford ? 'btn-prl-red' : 'btn-prl'} py-3 rounded-xl font-bold text-sm sm:text-base uppercase tracking-wider`;
+            btn.textContent = canAfford
+                ? `💰 Kup w Polmozbycie (${formatMoney(stats.price)})`
+                : `🔒 Brakuje środków (${formatMoney(stats.price)})`;
+            btn.disabled = !canAfford;
+        }
+    }
+
+    document.getElementById('buyOrSelectCarBtn').addEventListener('click', () => {
+        const car = PRL_CARS.find(c => c.id === inspectedCarId);
+        if (!car) return;
+
+        if (gameState.ownedCars[car.id]) {
+            gameState.selectedCarId = car.id;
+            saveGameState();
+            audio.playBeep(660, 0.08, 'square', 0.06);
+            showToast(`Wybrano pojazd: ${car.name}`, 'info');
+        } else if (gameState.money >= car.price) {
+            gameState.money -= car.price;
+            gameState.ownedCars[car.id] = { color: car.defaultColor, upgrades: { engine: 0, gearbox: 0, suspension: 0, tires: 0 } };
+            gameState.selectedCarId = car.id;
+            saveGameState();
+            audio.playCash();
+            showToast(`Kupiono ${car.name}!`, 'success');
+        }
+
+        updateHeaderUI();
+        renderCarGrid();
+        updateInspectedCarPanel();
+        renderWorkshop();
+    });
+
+    function renderHistoryModule() {
+        const tabsContainer = document.getElementById('historyCarTabs');
+        const contentArea = document.getElementById('historyContentArea');
+        tabsContainer.innerHTML = '';
+
+        PRL_CARS.forEach(car => {
+            const btn = document.createElement('button');
+            const isSelected = historySelectedCarId === car.id;
+            btn.className = `btn-prl px-2.5 py-1.5 rounded-lg text-xs font-bold ${isSelected ? 'border-amber-400 bg-stone-800 text-amber-300' : ''}`;
+            btn.textContent = car.name;
+            btn.addEventListener('click', () => {
+                historySelectedCarId = car.id;
+                renderHistoryModule();
+            });
+            tabsContainer.appendChild(btn);
+        });
+
+        const activeCar = PRL_CARS.find(c => c.id === historySelectedCarId) || PRL_CARS[0];
+        const stats = getCarEffectiveStats(activeCar.id);
+
+        contentArea.innerHTML = `
+            <div class="md:col-span-5 flex flex-col gap-3">
+                <div class="bg-[#151412] border-2 border-[#3f3b35] rounded-xl overflow-hidden flex items-center justify-center h-52">
+                    <canvas id="historyCanvas" class="w-full h-full"></canvas>
+                </div>
+                <div class="bg-[#181715] p-3.5 rounded-xl border border-stone-700 space-y-2 text-xs">
+                    <div class="flex justify-between border-b border-stone-800 pb-1.5">
+                        <span class="text-stone-400">Rok produkcji / premiery:</span>
+                        <strong class="text-amber-300 font-mono-retro text-base">${activeCar.year}</strong>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-800 pb-1.5">
+                        <span class="text-stone-400">Jednostka napędowa:</span>
+                        <strong class="text-white">${activeCar.engine}</strong>
+                    </div>
+                    <div class="flex justify-between border-b border-stone-800 pb-1.5">
+                        <span class="text-stone-400">Układ napędowy:</span>
+                        <strong class="text-emerald-300">${activeCar.drive}</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-stone-400">Prędkość konstrukcyjna:</span>
+                        <strong class="text-sky-300 font-mono-retro text-base">${stats.maxSpeed} km/h</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="md:col-span-7 flex flex-col justify-between gap-4 bg-[#181715] p-4 sm:p-5 rounded-xl border border-stone-700">
+                <div>
+                    <span class="text-xs uppercase font-bold text-amber-400 tracking-wider">Dokumentacja Archiwalna FSO / FSM</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white mt-1">${activeCar.name}</h3>
+                    <p class="text-xs sm:text-sm text-stone-300 mt-3 leading-relaxed">
+                        ${activeCar.history || activeCar.desc}
+                    </p>
+                </div>
+                <div class="bg-[#11100f] p-3 rounded-lg border border-stone-800 text-[11px] text-stone-400 italic">
+                    * Źródło: Monografie historyczne polskiego przemysłu motoryzacyjnego oraz dokumentacja OBRSO.
+                </div>
+            </div>
+        `;
+
+        const hCanvas = document.getElementById('historyCanvas');
+        if (hCanvas) {
+            hCanvas.width = hCanvas.parentElement.clientWidth || 300;
+            hCanvas.height = 208;
+            const ctx = hCanvas.getContext('2d');
+            ctx.clearRect(0, 0, hCanvas.width, hCanvas.height);
+
+            ctx.strokeStyle = 'rgba(234, 179, 8, 0.08)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < hCanvas.width; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, hCanvas.height); ctx.stroke(); }
+            for (let y = 0; y < hCanvas.height; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(hCanvas.width, y); ctx.stroke(); }
+
+            const scale = Math.min(hCanvas.width / 260, hCanvas.height / 140);
+            drawMarketCarProfile(ctx, hCanvas.width / 2, hCanvas.height * 0.55, scale, activeCar, activeCar.defaultColor, 0);
+        }
+    }
+
+    function renderWorkshop() {
+        const carId = gameState.selectedCarId;
+        const stats = getCarEffectiveStats(carId);
+        const ownedData = gameState.ownedCars[carId];
+
+        document.getElementById('workshopCarName').textContent = stats.name;
+        document.getElementById('wsSpeedText').textContent = `${stats.maxSpeed} km/h`;
+        document.getElementById('wsAccelText').textContent = `${stats.accel} / 10`;
+        document.getElementById('wsHandlingText').textContent = `${stats.handling} / 10`;
+
+        const activePaint = PRL_PAINTS.find(p => p.hex.toLowerCase() === ownedData.color.toLowerCase());
+        document.getElementById('currentColorName').textContent = activePaint ? activePaint.name : 'Fabryczny';
+
+        const paintGrid = document.getElementById('paintPaletteGrid');
+        paintGrid.innerHTML = '';
+        PRL_PAINTS.forEach(paint => {
+            const isCurrent = ownedData.color.toLowerCase() === paint.hex.toLowerCase();
+            const btn = document.createElement('button');
+            btn.className = `p-2 rounded-xl border-2 text-left flex items-center gap-2 transition-all ${
+                isCurrent ? 'border-amber-400 bg-stone-800' : 'border-stone-700 bg-[#1b1917] hover:border-stone-500'
+            }`;
+            btn.innerHTML = `
+                <span class="w-5 h-5 rounded-full border border-white/40 shrink-0" style="background:${paint.hex}"></span>
+                <span class="text-[11px] font-semibold leading-tight text-stone-200">${paint.name}</span>
+            `;
+            btn.addEventListener('click', () => {
+                if (isCurrent) return;
+                if (gameState.money < 300) {
+                    showToast('Za mało gotówki na lakierowanie (300 zł)!', 'error');
+                    return;
+                }
+                gameState.money -= 300;
+                ownedData.color = paint.hex;
+                saveGameState();
+                audio.playCash();
+                showToast(`Zmieniono lakier na: ${paint.name}`, 'success');
+                updateHeaderUI();
+                renderWorkshop();
+            });
+            paintGrid.appendChild(btn);
+        });
+
+        const upgList = document.getElementById('upgradesList');
+        upgList.innerHTML = '';
+
+        UPGRADE_DEFINITIONS.forEach(def => {
+            const currentLvl = ownedData.upgrades[def.key] || 0;
+            const isMax = currentLvl >= 3;
+            const nextCost = isMax ? 0 : def.costs[currentLvl + 1];
+            const canAfford = gameState.money >= nextCost;
+
+            const box = document.createElement('div');
+            box.className = 'bg-[#1b1917] border border-stone-700 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+            box.innerHTML = `
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-sm text-white">${def.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Poz. ${currentLvl + 1}/4</span>
+                    </div>
+                    <p class="text-xs text-emerald-300 font-semibold">Aktualnie: ${def.levels[currentLvl]}</p>
+                </div>
+                <div class="shrink-0">
+                    ${
+                        isMax
+                            ? '<span class="inline-block px-3 py-2 rounded-xl bg-emerald-900/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold">MAKS</span>'
+                            : `<button class="${canAfford ? 'btn-prl-green' : 'btn-prl'} px-3.5 py-2 rounded-xl text-xs font-bold uppercase w-full sm:w-auto" ${!canAfford ? 'disabled' : ''}>
+                                 🔧 Ulepsz (${formatMoney(nextCost)})
+                               </button>`
+                    }
+                </div>
+            `;
+            if (!isMax) {
+                box.querySelector('button').addEventListener('click', () => {
+                    if (gameState.money < nextCost) return;
+                    gameState.money -= nextCost;
+                    ownedData.upgrades[def.key] = currentLvl + 1;
+                    saveGameState();
+                    audio.playCash();
+                    showToast(`Zamontowano: ${def.levels[currentLvl + 1]}!`, 'success');
+                    updateHeaderUI();
+                    renderWorkshop();
+                    renderCarGrid();
+                    updateInspectedCarPanel();
+                });
+            }
+            upgList.appendChild(box);
+        });
+    }
+
+    function renderTracksGrid() {
+        const grid = document.getElementById('tracksGrid');
+        grid.innerHTML = '';
+
+        PRL_TRACKS.forEach(track => {
+            const card = document.createElement('div');
+            card.className = 'panel-fso rounded-xl p-4 flex flex-col justify-between gap-3 border-2 border-[#4a453e] hover:border-amber-400 transition-all';
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-xs font-bold uppercase ${track.diffColor}">Trudność: ${track.difficulty}</span>
+                        <span class="font-mono-retro text-base text-stone-400">Dystans: ${(track.length / 100).toFixed(1)} km</span>
+                    </div>
+                    <h3 class="text-lg sm:text-xl font-bold text-white">${track.name}</h3>
+                    <p class="text-xs sm:text-sm text-stone-300 mt-1">${track.desc}</p>
+                </div>
+                <div class="bg-[#181715] rounded-xl p-2.5 border border-stone-700 flex items-center justify-between text-xs">
+                    <span class="text-stone-400">Nagrody PKO:</span>
+                    <div class="flex gap-3 font-mono-retro text-base">
+                        <span class="text-amber-400 font-bold">🥇 ${formatMoney(track.prize1st)}</span>
+                        <span class="text-stone-300">🥈 ${formatMoney(track.prize2nd)}</span>
+                        <span class="text-amber-700">🥉 ${formatMoney(track.prize3rd)}</span>
+                    </div>
+                </div>
+                <button class="start-race-btn btn-prl-red w-full py-3 rounded-xl font-bold text-sm uppercase tracking-wider">
+                    🏁 Startuj!
+                </button>
+            `;
+            card.querySelector('.start-race-btn').addEventListener('click', () => startRace(track));
+            grid.appendChild(card);
+        });
+    }
+
+    function animatePreviews() {
+        previewAnimAngle += 0.05;
+
+        const pCanvas = document.getElementById('previewCanvas');
+        if (pCanvas && !document.getElementById('tab-garage').classList.contains('hidden')) {
+            const rect = pCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                pCanvas.width = rect.width;
+                pCanvas.height = rect.height;
+                const ctx = pCanvas.getContext('2d');
+                ctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+                ctx.strokeStyle = 'rgba(234, 179, 8, 0.08)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x < pCanvas.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, pCanvas.height); ctx.stroke(); }
+                for (let y = 0; y < pCanvas.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pCanvas.width, y); ctx.stroke(); }
+
+                const stats = getCarEffectiveStats(inspectedCarId);
+                const scale = Math.min(pCanvas.width / 260, pCanvas.height / 140);
+                drawMarketCarProfile(ctx, pCanvas.width / 2, pCanvas.height * 0.56, scale, stats, stats.color, previewAnimAngle);
+            }
+        }
+
+        const wCanvas = document.getElementById('workshopCanvas');
+        if (wCanvas && !document.getElementById('tab-workshop').classList.contains('hidden')) {
+            const rect = wCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                wCanvas.width = rect.width;
+                wCanvas.height = rect.height;
+                const ctx = wCanvas.getContext('2d');
+                ctx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+
+                ctx.fillStyle = '#292524';
+                ctx.fillRect(wCanvas.width * 0.15, wCanvas.height * 0.78, wCanvas.width * 0.7, 10);
+
+                const stats = getCarEffectiveStats(gameState.selectedCarId);
+                const scale = Math.min(wCanvas.width / 260, wCanvas.height / 140);
+                drawMarketCarProfile(ctx, wCanvas.width / 2, wCanvas.height * 0.54, scale, stats, stats.color, 0);
+            }
+        }
+
+        requestAnimationFrame(animatePreviews);
+    }
+
+    // ----------------------------------------------------------------------------
+    // SILNIK WYŚCIGOWY PSEUDO-3D (BEZPIECZNE INDEKSOWANIE SEGMENTÓW)
+    // ----------------------------------------------------------------------------
+    const raceCanvas = document.getElementById('raceCanvas');
+    const rCtx = raceCanvas.getContext('2d');
+
+    const keys = { left: false, right: false, up: false, down: false };
+    let raceState = null;
+    let raceAnimId = null;
+
+    function buildTrackSegments(track) {
+        const segments = [];
+        const segmentLength = 200;
+        const totalSegments = Math.floor(track.length * 10 / segmentLength);
+
+        let currentCurve = 0;
+        let targetCurve = 0;
+        let currentHill = 0;
+        let targetHill = 0;
+
+        for (let n = 0; n < totalSegments; n++) {
+            if (n % 40 === 0 && n > 15 && n < totalSegments - 30) {
+                const dir = Math.random() < 0.5 ? -1 : 1;
+                targetCurve = (Math.random() * 3.2 + 0.6) * dir * track.curveIntensity;
+                if (Math.random() < 0.35) targetCurve = 0;
+            }
+            if (n % 55 === 0 && n > 10 && n < totalSegments - 25) {
+                targetHill = (Math.random() - 0.48) * 40 * track.hillIntensity;
+            }
+            if (n >= totalSegments - 30) {
+                targetCurve = 0;
+                targetHill = 0;
+            }
+
+            currentCurve += (targetCurve - currentCurve) * 0.08;
+            currentHill += (targetHill - currentHill) * 0.07;
+
+            const prevY = n > 0 ? segments[n - 1].p2.world.y : 0;
+            const nextY = prevY + currentHill;
+
+            const sprites = [];
+            if (n % 8 === 0) {
+                const side = (n % 16 === 0) ? -1.45 : 1.45;
+                let spriteType = 'tree';
+                if (n % 56 === 0) spriteType = 'banner_cpn';
+                else if (n % 88 === 0) spriteType = 'banner_fso';
+
+                sprites.push({ type: spriteType, offset: side });
+            }
+
+            segments.push({
+                index: n,
+                p1: { world: { z: n * segmentLength, y: prevY }, camera: {}, screen: {} },
+                p2: { world: { z: (n + 1) * segmentLength, y: nextY }, camera: {}, screen: {} },
+                curve: currentCurve,
+                sprites: sprites,
+                color: Math.floor(n / 3) % 2 === 0 ? 'light' : 'dark',
+                isFinish: n >= totalSegments - 12 && n <= totalSegments - 10
+            });
+        }
+
+        return { segments, segmentLength, trackLength: totalSegments * segmentLength };
+    }
+
+    function startRace(track) {
+        document.getElementById('hubScreen').classList.add('hidden');
+        document.getElementById('topBar').classList.add('hidden');
+        document.getElementById('raceScreen').classList.remove('hidden');
+        document.getElementById('raceFinishModal').classList.add('hidden');
+
+        const touchGears = document.getElementById('touchManualGears');
+        if (gameState.gearMode === 'manual') {
+            touchGears.classList.remove('hidden');
+            touchGears.classList.add('flex');
+        } else {
+            touchGears.classList.add('hidden');
+            touchGears.classList.remove('flex');
+        }
+
+        const playerCar = getCarEffectiveStats(gameState.selectedCarId);
+        document.getElementById('hudTrackTitle').textContent = track.name;
+        document.getElementById('hudCarTitle').textContent = playerCar.name;
+        document.getElementById('hudGearModeLabel').textContent = gameState.gearMode === 'manual' ? 'MANUAL' : 'AUTOMAT';
+
+        const rpmContainer = document.getElementById('rpmBarContainer');
+        rpmContainer.innerHTML = '';
+        for (let i = 0; i < 14; i++) {
+            const led = document.createElement('div');
+            led.className = 'flex-1 h-full rounded-[1px] bg-stone-800 transition-colors duration-75';
+            rpmContainer.appendChild(led);
+        }
+
+        const roadData = buildTrackSegments(track);
+
+        const rivals = [];
+        const rivalPool = PRL_CARS.filter(c => c.id !== playerCar.id);
+        for (let i = 0; i < 5; i++) {
+            const rCar = rivalPool[(i * 2) % rivalPool.length];
+            const paint = PRL_PAINTS[(i + 1) % PRL_PAINTS.length];
+            rivals.push({
+                id: i,
+                car: rCar,
+                color: paint.hex,
+                z: (i + 1) * 1600 + Math.random() * 500,
+                offset: (i % 2 === 0 ? -0.45 : 0.45),
+                speed: (playerCar.maxSpeed * (0.75 + i * 0.05) * track.aiSkill) * 55,
+                maxSpeed: (playerCar.maxSpeed * (0.78 + i * 0.05) * track.aiSkill) * 58
+            });
+        }
+
+        const traffic = [];
+        for (let t = 0; t < 16; t++) {
+            const isTruck = t % 3 === 0;
+            traffic.push({
+                z: 4000 + t * (roadData.trackLength / 18),
+                offset: (t % 3 - 1) * 0.55,
+                speed: isTruck ? 3500 : 4200,
+                car: isTruck ? PRL_CARS.find(c => c.id === 'nysa522') : PRL_CARS.find(c => c.id === 'smyk'),
+                color: isTruck ? '#2563eb' : '#eab308'
+            });
+        }
+
+        raceState = {
+            track,
+            playerCar,
+            roadData,
+            position: 0,
+            playerX: 0,
+            speed: 0,
+            maxSpeedInternal: playerCar.maxSpeed * 60,
+            gear: 1,
+            maxGears: playerCar.upgrades.gearbox >= 2 ? 5 : 4,
+            rpm: 0.15,
+            steerAngle: 0,
+            time: 0,
+            finished: false,
+            rivals,
+            traffic,
+            lastTimestamp: performance.now()
+        };
+
+        audio.startEngine(playerCar.soundType);
+        if (raceAnimId) cancelAnimationFrame(raceAnimId);
+        raceAnimId = requestAnimationFrame(raceLoop);
+    }
+
+    function shiftGear(delta) {
+        if (!raceState || raceState.finished) return;
+        const next = raceState.gear + delta;
+        if (next >= 1 && next <= raceState.maxGears) {
+            raceState.gear = next;
+            audio.playBeep(220 + next * 50, 0.05, 'triangle', 0.05);
+        }
+    }
+
+    function projectPoint(p, cameraX, cameraY, cameraZ, cameraDepth, width, height, roadWidth) {
+        p.camera.x = (p.world.x || 0) - cameraX;
+        p.camera.y = (p.world.y || 0) - cameraY;
+        p.camera.z = (p.world.z || 0) - cameraZ;
+        const scale = cameraDepth / Math.max(1, p.camera.z);
+        p.screen.scale = scale;
+        p.screen.x = Math.round((width / 2) + (scale * p.camera.x * width / 2));
+        p.screen.y = Math.round((height / 2) - (scale * p.camera.y * height / 2));
+        p.screen.w = Math.round((scale * roadWidth * width / 2));
+    }
+
+    function drawRoadPolygon(ctx, x1, y1, w1, x2, y2, w2, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x1 - w1, y1);
+        ctx.lineTo(x2 - w2, y2);
+        ctx.lineTo(x2 + w2, y2);
+        ctx.lineTo(x1 + w1, y1);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawScenerySprite(ctx, sprite, x, y, scale, track) {
+        const w = 180 * scale;
+        const h = 220 * scale;
+        if (w < 2) return;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (sprite.type === 'tree') {
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(-w * 0.08, -h * 0.35, w * 0.16, h * 0.35);
+            ctx.fillStyle = track.sceneryType === 'mountains' ? '#14532d' : '#15803d';
+            ctx.beginPath();
+            ctx.moveTo(0, -h);
+            ctx.lineTo(-w * 0.42, -h * 0.3);
+            ctx.lineTo(w * 0.42, -h * 0.3);
+            ctx.closePath();
+            ctx.fill();
+        } else if (sprite.type === 'banner_cpn' || sprite.type === 'banner_fso') {
+            ctx.fillStyle = '#71717a';
+            ctx.fillRect(-w * 0.45, -h * 0.75, w * 0.07, h * 0.75);
+            ctx.fillRect(w * 0.38, -h * 0.75, w * 0.07, h * 0.75);
+            ctx.fillStyle = sprite.type === 'banner_cpn' ? '#ea580c' : '#dc2626';
+            ctx.fillRect(-w * 0.5, -h * 0.85, w, h * 0.32);
+            ctx.strokeStyle = '#f4ebd9';
+            ctx.lineWidth = Math.max(1, 3 * scale);
+            ctx.strokeRect(-w * 0.5, -h * 0.85, w, h * 0.32);
+        }
+        ctx.restore();
+    }
+
+    function drawCarRearPerspective(ctx, x, y, width, carObj, colorHex, steerAngle = 0, isBraking = false, bounce = 0) {
+        ctx.save();
+        ctx.translate(x, y + bounce);
+        const s = width / 160;
+        ctx.scale(s, s);
+        ctx.rotate(steerAngle * 0.04);
+
+        const dark = shadeColor(colorHex, -28);
+        const isSport = ['coupe1300', 'ogar', 'syrenasport', 'polonez'].includes(carObj.bodyShape);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 84, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111';
+        ctx.fillRect(-74, -26, 22, 28);
+        ctx.fillRect(52, -26, 22, 28);
+
+        ctx.fillStyle = dark;
+        ctx.beginPath();
+        ctx.roundRect(-70, -44, 140, 34, 6);
+        ctx.fill();
+
+        ctx.fillStyle = colorHex;
+        const roofTop = isSport ? -68 : -78;
+        const roofWidth = isSport ? 44 : 50;
+        ctx.beginPath();
+        ctx.moveTo(-68, -36);
+        ctx.lineTo(-roofWidth, roofTop);
+        ctx.lineTo(roofWidth, roofTop);
+        ctx.lineTo(68, -36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#18181b';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(-56, -42);
+        ctx.lineTo(-roofWidth + 7, roofTop + 7);
+        ctx.lineTo(roofWidth - 7, roofTop + 7);
+        ctx.lineTo(56, -42);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = isSport ? '#18181b' : '#e2e8f0';
+        ctx.fillRect(-74, -18, 148, 8);
+
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(-22, -31, 44, 11);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('WPR 105', 0, -23);
+
+        ctx.fillStyle = isBraking ? '#ff2a2a' : '#991b1b';
+        if (isBraking) {
+            ctx.shadowColor = '#ef4444';
+            ctx.shadowBlur = 14;
+        }
+        ctx.fillRect(-64, -33, 24, 9);
+        ctx.fillRect(40, -33, 24, 9);
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+    }
+
+    function raceLoop(timestamp) {
+        if (!raceState) return;
+        const dt = Math.min(0.05, (timestamp - raceState.lastTimestamp) / 1000);
+        raceState.lastTimestamp = timestamp;
+
+        updateRacePhysics(dt);
+        renderRaceFrame();
+
+        if (!raceState.finished) {
+            raceAnimId = requestAnimationFrame(raceLoop);
+        }
+    }
+
+    function updateRacePhysics(dt) {
+        const rs = raceState;
+        const car = rs.playerCar;
+        const { segments, segmentLength, trackLength } = rs.roadData;
+
+        rs.time += dt;
+
+        const gearRatios = rs.maxGears === 5 ? [0, 0.26, 0.46, 0.66, 0.85, 1.0] : [0, 0.32, 0.56, 0.80, 1.0];
+        const speedRatio = rs.speed / rs.maxSpeedInternal;
+
+        if (gameState.gearMode === 'auto') {
+            let targetGear = 1;
+            for (let g = 1; g < rs.maxGears; g++) {
+                if (speedRatio > gearRatios[g] * 0.92) targetGear = g + 1;
+            }
+            rs.gear = targetGear;
+        }
+
+        const currentGearMax = rs.maxSpeedInternal * gearRatios[rs.gear];
+        const prevGearMin = rs.maxSpeedInternal * gearRatios[rs.gear - 1] * 0.7;
+
+        const accelPower = (3200 + car.accel * 520);
+        const brakePower = (5500 + car.handling * 450);
+
+        if (keys.up) {
+            let efficiency = 1.0;
+            if (gameState.gearMode === 'manual') {
+                if (rs.speed < prevGearMin * 0.8) efficiency = 0.45;
+                if (rs.speed > currentGearMax) efficiency = 0.0;
+            }
+            rs.speed += accelPower * efficiency * dt;
+        } else if (keys.down) {
+            rs.speed -= brakePower * dt;
+        } else {
+            rs.speed -= 1600 * dt;
+        }
+
+        const offRoad = Math.abs(rs.playerX) > 1.02;
+        if (offRoad && rs.speed > rs.maxSpeedInternal * 0.35) {
+            rs.speed -= 3400 * dt;
+        }
+
+        const hardMax = gameState.gearMode === 'manual' ? currentGearMax * 1.03 : rs.maxSpeedInternal;
+        rs.speed = Math.max(0, Math.min(hardMax, rs.speed));
+        rs.position += rs.speed * dt;
+
+        // BEZPIECZNY ODCZYT SEGMENTU DROGI
+        const segIdx = Math.max(0, Math.min(segments.length - 1, Math.floor(rs.position / segmentLength)));
+        const currentSeg = segments[segIdx];
+
+        const steerAgility = (1.35 + car.handling * 0.14) * (rs.speed / rs.maxSpeedInternal + 0.25);
+        if (keys.left) {
+            rs.playerX -= steerAgility * dt;
+            rs.steerAngle = Math.max(-1, rs.steerAngle - 5 * dt);
+        } else if (keys.right) {
+            rs.playerX += steerAgility * dt;
+            rs.steerAngle = Math.min(1, rs.steerAngle + 5 * dt);
+        } else {
+            rs.steerAngle *= 0.82;
+        }
+
+        const currentCurve = currentSeg ? currentSeg.curve : 0;
+        rs.playerX -= (rs.speed / rs.maxSpeedInternal) * currentCurve * 0.42 * dt;
+        rs.playerX = Math.max(-1.85, Math.min(1.85, rs.playerX));
+
+        const gearSpan = Math.max(0.1, gearRatios[rs.gear] - gearRatios[rs.gear - 1] * 0.75);
+        const relInGear = (speedRatio - gearRatios[rs.gear - 1] * 0.75) / gearSpan;
+        rs.rpm = rs.speed < 50 ? 0.14 : Math.max(0.2, Math.min(1.0, relInGear));
+        audio.updateEngine(rs.rpm, car.soundType);
+
+        rs.rivals.forEach(r => {
+            r.z += r.speed * dt;
+            const rSegIdx = Math.max(0, Math.min(segments.length - 1, Math.floor(r.z / segmentLength)));
+            const rSeg = segments[rSegIdx];
+            const rCurve = rSeg ? Math.abs(rSeg.curve) : 0;
+            r.speed += ((r.maxSpeed * (rCurve > 1.8 ? 0.85 : 1.0)) - r.speed) * 0.05;
+        });
+
+        rs.traffic.forEach(t => {
+            t.z += t.speed * dt;
+            if (t.z > trackLength) t.z -= trackLength;
+        });
+
+        const kmh = Math.round(rs.speed / 60);
+        document.getElementById('hudSpeed').textContent = kmh;
+        document.getElementById('hudGear').textContent = rs.gear;
+        document.getElementById('hudProgress').textContent = `${Math.min(100, Math.floor((rs.position / trackLength) * 100))}%`;
+
+        let rank = 1;
+        rs.rivals.forEach(r => { if (r.z > rs.position) rank++; });
+        document.getElementById('hudPosition').textContent = `${rank}/6`;
+
+        const mins = Math.floor(rs.time / 60).toString().padStart(2, '0');
+        const secs = (rs.time % 60).toFixed(1).padStart(4, '0');
+        document.getElementById('hudTime').textContent = `${mins}:${secs}`;
+
+        const leds = document.getElementById('rpmBarContainer').children;
+        const activeLeds = Math.round(rs.rpm * leds.length);
+        for (let i = 0; i < leds.length; i++) {
+            if (i < activeLeds) {
+                leds[i].style.backgroundColor = i < 8 ? '#22c55e' : (i < 11 ? '#eab308' : '#ef4444');
+            } else {
+                leds[i].style.backgroundColor = '#292524';
+            }
+        }
+
+        if (rs.position >= trackLength) {
+            finishRace(rank, `${mins}:${secs}`);
+        }
+    }
+
+    function finishRace(rank, formattedTime) {
+        raceState.finished = true;
+        audio.stopEngine();
+
+        const track = raceState.track;
+        let prize = 150;
+        let trophy = '🏁';
+        let title = 'WYŚCIG UKOŃCZONY!';
+
+        if (rank === 1) { prize = track.prize1st; trophy = '🏆'; title = 'ZWYCIĘSTWO! 1. MIEJSCE!'; audio.playFanfare(); }
+        else if (rank === 2) { prize = track.prize2nd; trophy = '🥈'; title = '2. MIEJSCE NA PODIUM!'; audio.playCash(); }
+        else if (rank === 3) { prize = track.prize3rd; trophy = '🥉'; title = '3. MIEJSCE NA PODIUM!'; audio.playCash(); }
+
+        gameState.money += prize;
+        saveGameState();
+        updateHeaderUI();
+
+        document.getElementById('finishTrophy').textContent = trophy;
+        document.getElementById('finishTitle').textContent = title;
+        document.getElementById('finishSubtitle').textContent = `Trasa: ${track.name}`;
+        document.getElementById('finishPosText').textContent = `${rank} / 6`;
+        document.getElementById('finishTimeText').textContent = formattedTime;
+        document.getElementById('finishPrizeText').textContent = `+${formatMoney(prize)}`;
+
+        document.getElementById('raceFinishModal').classList.remove('hidden');
+    }
+
+    function renderRaceFrame() {
+        const rs = raceState;
+        if (!rs) return; // Zapobiega błędom, jeśli stan wyścigu został wyczyszczony
+
+        const rect = raceCanvas.getBoundingClientRect();
+        if (raceCanvas.width !== rect.width || raceCanvas.height !== rect.height) {
+            raceCanvas.width = rect.width;
+            raceCanvas.height = rect.height;
+        }
+
+        const W = raceCanvas.width;
+        const H = raceCanvas.height;
+        const { segments, segmentLength } = rs.roadData;
+        const track = rs.track;
+
+        const skyGrad = rCtx.createLinearGradient(0, 0, 0, H * 0.55);
+        skyGrad.addColorStop(0, track.skyTop);
+        skyGrad.addColorStop(1, track.skyBottom);
+        rCtx.fillStyle = skyGrad;
+        rCtx.fillRect(0, 0, W, H);
+
+        rCtx.fillStyle = track.id === 'zeran' ? 'rgba(253, 224, 71, 0.85)' : 'rgba(255, 255, 255, 0.45)';
+        rCtx.beginPath();
+        rCtx.arc(W * 0.72, H * 0.25, Math.min(W, H) * 0.07, 0, Math.PI * 2);
+        rCtx.fill();
+
+        rCtx.fillStyle = track.sceneryType === 'mountains' ? '#1e1b4b' : '#14532d';
+        rCtx.beginPath();
+        rCtx.moveTo(0, H * 0.55);
+        for (let hx = 0; hx <= W + 80; hx += 80) {
+            rCtx.lineTo(hx, H * 0.48 - Math.sin(hx * 0.015) * 18);
+        }
+        rCtx.lineTo(W, H * 0.55);
+        rCtx.closePath();
+        rCtx.fill();
+
+        const baseSegIdx = Math.max(0, Math.min(segments.length - 1, Math.floor(rs.position / segmentLength)));
+        const basePercent = (rs.position % segmentLength) / segmentLength;
+        const baseSeg = segments[baseSegIdx];
+
+        const cameraHeight = 1050 + (baseSeg ? baseSeg.p1.world.y : 0);
+        const cameraDepth = 0.84;
+        const roadWidth = 2000;
+        const drawDistance = 160;
+
+        let x = 0;
+        let dx = -(baseSeg ? baseSeg.curve * basePercent : 0);
+        let maxY = H;
+        const visibleSegments = [];
+
+        for (let n = 0; n < drawDistance; n++) {
+            const idx = baseSegIdx + n;
+            if (idx >= segments.length) break;
+
+            const seg = segments[idx];
+            projectPoint(seg.p1, (rs.playerX * roadWidth) - x, cameraHeight, rs.position, cameraDepth, W, H, roadWidth);
+            projectPoint(seg.p2, (rs.playerX * roadWidth) - x - dx, cameraHeight, rs.position, cameraDepth, W, H, roadWidth);
+
+            x += dx;
+            dx += seg.curve;
+
+            if (seg.p1.camera.z <= cameraDepth || seg.p2.screen.y >= maxY || seg.p2.screen.y >= seg.p1.screen.y) continue;
+
+            const isLight = seg.color === 'light';
+            rCtx.fillStyle = isLight ? track.grassLight : track.grassDark;
+            rCtx.fillRect(0, seg.p2.screen.y, W, seg.p1.screen.y - seg.p2.screen.y);
+
+            drawRoadPolygon(rCtx, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w * 1.15, seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w * 1.15, isLight ? track.rumbleLight : track.rumbleDark);
+            drawRoadPolygon(rCtx, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w, seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w, seg.isFinish ? '#f8fafc' : (isLight ? track.roadLight : track.roadDark));
+
+            seg.clipY = maxY;
+            maxY = seg.p2.screen.y;
+            visibleSegments.push(seg);
+        }
+
+        for (let i = visibleSegments.length - 1; i >= 0; i--) {
+            const seg = visibleSegments[i];
+            seg.sprites.forEach(sp => {
+                const sx = seg.p1.screen.x + (seg.p1.screen.scale * sp.offset * roadWidth * W / 2);
+                drawScenerySprite(rCtx, sp, sx, seg.p1.screen.y, seg.p1.screen.scale * W * 0.45, track);
+            });
+
+            rs.rivals.forEach(r => {
+                const rSegIdx = Math.max(0, Math.min(segments.length - 1, Math.floor(r.z / segmentLength)));
+                if (rSegIdx === seg.index) {
+                    const rx = seg.p1.screen.x + (seg.p1.screen.scale * r.offset * roadWidth * W / 2);
+                    drawCarRearPerspective(rCtx, rx, seg.p1.screen.y, Math.max(12, seg.p1.screen.w * 0.42), r.car, r.color, 0, false, 0);
+                }
+            });
+
+            rs.traffic.forEach(t => {
+                const tSegIdx = Math.max(0, Math.min(segments.length - 1, Math.floor(t.z / segmentLength)));
+                if (tSegIdx === seg.index) {
+                    const tx = seg.p1.screen.x + (seg.p1.screen.scale * t.offset * roadWidth * W / 2);
+                    drawCarRearPerspective(rCtx, tx, seg.p1.screen.y, Math.max(12, seg.p1.screen.w * 0.42), t.car, t.color, 0, true, 0);
+                }
+            });
+        }
+
+        const bounce = rs.speed > 50 ? Math.sin(rs.time * 22) * 1.5 : 0;
+        drawCarRearPerspective(rCtx, W / 2, H * 0.84, Math.min(W * 0.34, 210), rs.playerCar, rs.playerCar.color, rs.steerAngle, keys.down, bounce);
+    }
+
+    function exitRaceToHub() {
+        if (raceAnimId) cancelAnimationFrame(raceAnimId);
+        raceAnimId = null;
+        raceState = null;
+        audio.stopEngine();
+
+        document.getElementById('raceScreen').classList.add('hidden');
+        document.getElementById('raceFinishModal').classList.add('hidden');
+        document.getElementById('hubScreen').classList.remove('hidden');
+        document.getElementById('topBar').classList.remove('hidden');
+    }
+
+    // ----------------------------------------------------------------------------
+    // OBSŁUGA ZDARZEŃ I INICJALIZACJA
+    // ----------------------------------------------------------------------------
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyQ' || (e.code === 'KeyA' && gameState.gearMode === 'auto')) keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+
+        if (raceState && !raceState.finished) {
+            if (e.code === 'KeyH' || e.code === 'Space') { e.preventDefault(); audio.playHorn(); }
+            if (gameState.gearMode === 'manual') {
+                if (e.code === 'KeyA') shiftGear(1);
+                if (e.code === 'KeyZ') shiftGear(-1);
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyQ' || (e.code === 'KeyA' && gameState.gearMode === 'auto')) keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    });
+
+    function bindTouchControl(btnId, keyName) {
+        const el = document.getElementById(btnId);
+        const start = (e) => { e.preventDefault(); keys[keyName] = true; el.classList.add('active'); };
+        const end = (e) => { e.preventDefault(); keys[keyName] = false; el.classList.remove('active'); };
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end, { passive: false });
+        el.addEventListener('mousedown', start);
+        el.addEventListener('mouseup', end);
+        el.addEventListener('mouseleave', end);
+    }
+
+    bindTouchControl('touchLeft', 'left');
+    bindTouchControl('touchRight', 'right');
+    bindTouchControl('touchGas', 'up');
+    bindTouchControl('touchBrake', 'down');
+
+    document.getElementById('touchGearUp').addEventListener('click', () => shiftGear(1));
+    document.getElementById('touchGearDown').addEventListener('click', () => shiftGear(-1));
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            audio.playBeep(480, 0.04, 'triangle', 0.04);
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('border-amber-400', 'bg-stone-800', 'text-amber-300'));
+            btn.classList.add('border-amber-400', 'bg-stone-800', 'text-amber-300');
+
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+            if (target === 'workshop') renderWorkshop();
+            if (target === 'history') renderHistoryModule();
+            if (target === 'tracks') renderTracksGrid();
+        });
+    });
+
+    document.querySelectorAll('.filter-car-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentCarFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-car-btn').forEach(b => b.classList.remove('border-amber-400'));
+            btn.classList.add('border-amber-400');
+            renderCarGrid();
+        });
+    });
+
+    document.getElementById('gearModeAutoBtn').addEventListener('click', () => {
+        gameState.gearMode = 'auto';
+        saveGameState();
+        document.getElementById('gearModeAutoBtn').classList.add('border-amber-400', 'text-amber-300');
+        document.getElementById('gearModeManualBtn').classList.remove('border-amber-400', 'text-amber-300');
+    });
+
+    document.getElementById('gearModeManualBtn').addEventListener('click', () => {
+        gameState.gearMode = 'manual';
+        saveGameState();
+        document.getElementById('gearModeManualBtn').classList.add('border-amber-400', 'text-amber-300');
+        document.getElementById('gearModeAutoBtn').classList.remove('border-amber-400', 'text-amber-300');
+    });
+
+    document.getElementById('hornBtn').addEventListener('click', () => audio.playHorn());
+    document.getElementById('abortRaceBtn').addEventListener('click', exitRaceToHub);
+    document.getElementById('backToGarageBtn').addEventListener('click', exitRaceToHub);
+    document.getElementById('retryRaceBtn').addEventListener('click', () => {
+        if (raceState && raceState.track) startRace(raceState.track);
+    });
+
+    document.getElementById('toggleSoundBtn').addEventListener('click', () => {
+        gameState.soundEnabled = !gameState.soundEnabled;
+        saveGameState();
+        updateHeaderUI();
+    });
+
+    document.getElementById('toggleCrtBtn').addEventListener('click', () => {
+        gameState.crtEnabled = !gameState.crtEnabled;
+        saveGameState();
+        updateHeaderUI();
+    });
+
+    document.getElementById('openLicenseBtn').addEventListener('click', () => document.getElementById('licenseModal').classList.remove('hidden'));
+    document.getElementById('closeLicenseBtn').addEventListener('click', () => document.getElementById('licenseModal').classList.add('hidden'));
+    document.getElementById('resetSaveBtn').addEventListener('click', () => { localStorage.removeItem(STORAGE_KEY); location.reload(); });
+
+    window.onload = function() {
+        loadGameState();
+        inspectedCarId = gameState.selectedCarId;
+        updateHeaderUI();
+        renderCarGrid();
+        updateInspectedCarPanel();
+        renderWorkshop();
+        renderHistoryModule();
+        renderTracksGrid();
+
+        if (gameState.gearMode === 'manual') {
+            document.getElementById('gearModeManualBtn').classList.add('border-amber-400', 'text-amber-300');
+            document.getElementById('gearModeAutoBtn').classList.remove('border-amber-400', 'text-amber-300');
+        }
+
+        animatePreviews();
+    };
+    </script>
+</body>
+</html>
