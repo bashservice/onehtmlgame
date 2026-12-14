@@ -1,0 +1,3453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatDomino – Matludki i Domino</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #f0f4ff 0%, #e2ecff 100%);
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 840px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: #1e3a8a;
+      cursor: pointer;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-switch {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lang-btn {
+      padding: 6px 12px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    /* Matludek z liczydłem obok Matludka Wyjście */
+    .abacus-matludek-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 6px;
+      border: 2px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .abacus-matludek-btn:hover {
+      background: #dbeafe;
+      border-color: #2563eb;
+      transform: translateY(-1px);
+    }
+
+    /* Matludek Help (?) obok Matludka z liczydłem */
+    .help-matludek-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 6px;
+      border: 2px solid #c4b5fd;
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .help-matludek-btn:hover {
+      background: #ede9fe;
+      border-color: #7c3aed;
+      transform: translateY(-1px);
+    }
+
+    /* Matludek Wyjście w prawym górnym rogu */
+    .exit-matludek-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 6px;
+      border: 2px solid #fca5a5;
+      background: #fff1f2;
+      color: #9f1239;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .exit-matludek-btn:hover {
+      background: #ffe4e6;
+      border-color: #f43f5e;
+      transform: translateY(-1px);
+    }
+
+    .top-mascot-icon-wrap {
+      width: 34px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(30, 58, 138, 0.08);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+
+    /* Animowane Matludki */
+    .mascot-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin: 8px 0 16px;
+    }
+
+    .matludek {
+      width: 88px;
+      height: 88px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      animation: float 2.8s ease-in-out infinite;
+    }
+
+    .matludek.game-size {
+      width: 76px;
+      height: 76px;
+    }
+
+    .matludek.plus-size {
+      width: 70px;
+      height: 70px;
+    }
+
+    .matludek.level-token-mascot {
+      width: 62px;
+      height: 62px;
+      animation: float 3.2s ease-in-out infinite;
+    }
+
+    .matludek.bounce {
+      animation: happyBounce 0.65s ease;
+    }
+
+    .matludek.wobble {
+      animation: sadWobble 0.55s ease;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes happyBounce {
+      0% { transform: scale(1) translateY(0); }
+      25% { transform: scale(1.16) translateY(-12px) rotate(-6deg); }
+      50% { transform: scale(1.12) translateY(-4px) rotate(6deg); }
+      75% { transform: scale(1.15) translateY(-10px) rotate(-4deg); }
+      100% { transform: scale(1) translateY(0) rotate(0); }
+    }
+
+    @keyframes sadWobble {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-8px) rotate(-8deg); }
+      40% { transform: translateX(8px) rotate(8deg); }
+      60% { transform: translateX(-5px) rotate(-4deg); }
+      80% { transform: translateX(5px) rotate(4deg); }
+    }
+
+    /* Scena animacji wejścia do poziomu */
+    .intro-sum-stage {
+      background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+      border: 2px solid #93c5fd;
+      border-radius: 16px;
+      padding: 14px 14px 12px;
+      margin: 14px 0 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .intro-stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .intro-stage-caption {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #1e40af;
+      text-align: left;
+    }
+
+    .intro-actors-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      min-height: 102px;
+      padding: 6px 8px;
+    }
+
+    .intro-actor {
+      width: 82px;
+      height: 82px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    .intro-actor.actor-left {
+      animation:
+        approachLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards,
+        celebrateJumpA 0.68s ease-in-out 1.55s infinite;
+    }
+
+    .intro-actor.actor-right {
+      animation:
+        approachRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards,
+        celebrateJumpB 0.68s ease-in-out 1.65s infinite;
+    }
+
+    .intro-plus-sign {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #2563eb;
+      line-height: 82px;
+      opacity: 0;
+      animation:
+        popSign 0.35s ease 0.6s forwards,
+        celebrateJumpA 0.68s ease-in-out 1.58s infinite;
+    }
+
+    .intro-actor.actor-sum {
+      animation:
+        approachSum 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards,
+        celebrateJumpB 0.68s ease-in-out 1.72s infinite;
+    }
+
+    @keyframes approachLeft {
+      0% { opacity: 0; transform: translateX(-80px) scale(0.82); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes approachRight {
+      0% { opacity: 0; transform: translateX(80px) scale(0.82); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes approachSum {
+      0% { opacity: 0; transform: translateY(38px) scale(0.75); }
+      100% { opacity: 1; transform: translateY(0) scale(1.06); }
+    }
+
+    @keyframes popSign {
+      0% { opacity: 0; transform: scale(0.35); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes celebrateJumpA {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      45% { transform: translateY(-13px) rotate(-5deg); }
+    }
+
+    @keyframes celebrateJumpB {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      45% { transform: translateY(-14px) rotate(5deg); }
+    }
+
+    /* Machanie rączkami */
+    .celebrating .arm-left {
+      transform-box: fill-box;
+      transform-origin: right center;
+      animation: waveArmLeft 0.34s ease-in-out infinite alternate;
+    }
+
+    .celebrating .arm-right {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: waveArmRight 0.34s ease-in-out infinite alternate;
+    }
+
+    @keyframes waveArmLeft {
+      0% { transform: rotate(-30deg); }
+      100% { transform: rotate(24deg); }
+    }
+
+    @keyframes waveArmRight {
+      0% { transform: rotate(30deg); }
+      100% { transform: rotate(-24deg); }
+    }
+
+    .mascot-bubble {
+      background: #eff6ff;
+      border: 2px solid #93c5fd;
+      color: #1e3a8a;
+      padding: 14px 18px;
+      border-radius: 16px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      max-width: 560px;
+      text-align: left;
+      line-height: 1.5;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+    }
+
+    .mascot-bubble::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 8px 10px 8px 0;
+      border-style: solid;
+      border-color: transparent #93c5fd transparent transparent;
+    }
+
+    .mascot-bubble::after {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 6px 8px 6px 0;
+      border-style: solid;
+      border-color: transparent #eff6ff transparent transparent;
+    }
+
+    .bubble-headline {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .bubble-stars {
+      font-size: 1.65rem;
+      letter-spacing: 5px;
+      color: #eab308;
+      margin: 4px 0;
+    }
+
+    .bubble-stats {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-top: 2px;
+    }
+
+    .bubble-sub {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    /* Matludek Plus z sentencją matematyczną na dole strony */
+    .plus-quote-box {
+      margin-top: 20px;
+      padding: 14px 16px;
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-left: 5px solid #16a34a;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      position: relative;
+      z-index: 2;
+    }
+
+    .plus-bubble {
+      background: #ffffff;
+      border: 1.5px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.93rem;
+      color: #1e293b;
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    .plus-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .quote-author {
+      display: block;
+      margin-top: 6px;
+      font-weight: 700;
+      color: #166534;
+      font-size: 0.85rem;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      text-align: left;
+    }
+
+    .level-card {
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .level-card:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.1);
+    }
+
+    /* Karta specjalna Poziomu 9: Bal Matludków */
+    .level-card.bonus-ball-card {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #fdf4ff 0%, #fef9c3 50%, #e0f2fe 100%);
+      border: 2.5px solid #f59e0b;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.16);
+    }
+
+    .level-card.bonus-ball-card:hover {
+      border-color: #d97706;
+      transform: translateY(-2px) scale(1.005);
+      box-shadow: 0 10px 22px rgba(217, 119, 6, 0.24);
+    }
+
+    .bonus-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #92400e;
+      background: #fde68a;
+      border: 1px solid #f59e0b;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .level-card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .level-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 0.98rem;
+    }
+
+    .level-age {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1d4ed8;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .level-desc {
+      font-size: 0.84rem;
+      color: #475569;
+    }
+
+    .level-stars {
+      margin-top: 2px;
+      font-size: 0.98rem;
+      color: #eab308;
+      letter-spacing: 2px;
+    }
+
+    .info-list {
+      list-style: none;
+      margin: 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #475569;
+      font-size: 0.94rem;
+    }
+
+    .help-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0 6px;
+      text-align: left;
+    }
+
+    .help-item {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .help-item h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+
+    .help-item p {
+      font-size: 0.86rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .primary-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .primary-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      background: #e2e8f0;
+      color: #1e293b;
+      border: none;
+      padding: 12px 20px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .secondary-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .small-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .small-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .timer-urgent {
+      color: #dc2626 !important;
+      font-weight: 800;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      transition: width 0.25s ease;
+    }
+
+    /* Mini pulpit z domino */
+    .desk {
+      background: linear-gradient(180deg, #e0f2fe 0%, #f1f5f9 100%);
+      border: 2px dashed #93c5fd;
+      border-radius: 16px;
+      padding: 18px 14px;
+      margin: 14px 0 18px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .desk.drag-over {
+      border-color: #2563eb;
+      border-style: solid;
+      background: #dbeafe;
+      transform: scale(1.01);
+    }
+
+    .desk.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      border-style: solid;
+    }
+
+    .desk.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      border-style: solid;
+    }
+
+    .desk-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #1e40af;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .desk-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .placeholder-slot {
+      width: 124px;
+      height: 64px;
+      border: 2.5px dashed #60a5fa;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #3b82f6;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Kostki Domina */
+    .domino-tray {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .domino {
+      display: inline-flex;
+      align-items: center;
+      background: #fffdf9;
+      border: 3px solid #1e293b;
+      border-radius: 12px;
+      box-shadow: 0 5px 0 #cbd5e1, 0 8px 14px rgba(15, 23, 42, 0.12);
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .domino:hover:not(.disabled) {
+      transform: translateY(-3px);
+      border-color: #2563eb;
+      box-shadow: 0 7px 0 #bfdbfe, 0 10px 18px rgba(37, 99, 235, 0.18);
+    }
+
+    .domino:active:not(.disabled) {
+      cursor: grabbing;
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .domino.disabled {
+      cursor: default;
+      opacity: 0.65;
+    }
+
+    .domino.question-domino {
+      cursor: default;
+      border-color: #334155;
+      background: #fff;
+    }
+
+    .domino.correct {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      box-shadow: 0 5px 0 #86efac;
+      opacity: 1;
+    }
+
+    .domino.wrong {
+      border-color: #dc2626;
+      background: #fef2f2;
+      box-shadow: 0 5px 0 #fca5a5;
+      opacity: 1;
+    }
+
+    .domino-half {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #0f172a;
+      position: relative;
+    }
+
+    .domino-divider {
+      width: 3px;
+      height: 44px;
+      background: #1e293b;
+      border-radius: 2px;
+    }
+
+    .pips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 40px;
+      height: 40px;
+      gap: 2px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .pip {
+      width: 9px;
+      height: 9px;
+      background: #1e293b;
+      border-radius: 50%;
+    }
+
+    .pip.empty {
+      background: transparent;
+    }
+
+    .op-badge {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #1d4ed8;
+    }
+
+    .hint-text {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      min-height: 28px;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .feedback.ok {
+      color: #16a34a;
+    }
+
+    .feedback.err {
+      color: #dc2626;
+    }
+
+    .nick-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .nick-form {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .nick-input {
+      padding: 10px 14px;
+      border: 2px solid #93c5fd;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #0f172a;
+      background: #fff;
+      min-width: 190px;
+      max-width: 240px;
+      outline: none;
+    }
+
+    .nick-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .saved-badge {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #15803d;
+      background: #dcfce7;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .scoreboard-section {
+      margin-top: 20px;
+      text-align: left;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .scoreboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .scoreboard-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .score-table th,
+    .score-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    .score-table th {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .score-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .score-table tr.highlight-row {
+      background: #dbeafe;
+      font-weight: 700;
+    }
+
+    .rank-pill {
+      display: inline-block;
+      min-width: 24px;
+      text-align: center;
+      font-weight: 800;
+      color: #1d4ed8;
+    }
+
+    .pts-badge {
+      font-weight: 800;
+      color: #0f172a;
+      background: #e0f2fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .time-badge {
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .empty-board {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      padding: 12px 6px;
+    }
+
+    /* POZIOM 9: BAL MATLUDKÓW */
+    .ball-arena {
+      position: relative;
+      background: linear-gradient(180deg, #1e1b4b 0%, #312e81 42%, #4c1d95 100%);
+      border: 3px solid #fbbf24;
+      border-radius: 20px;
+      padding: 20px 16px 22px;
+      margin: 12px 0 18px;
+      overflow: hidden;
+      min-height: 295px;
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(49, 46, 129, 0.25);
+    }
+
+    .ball-banner {
+      position: relative;
+      z-index: 4;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444, #ec4899, #8b5cf6, #06b6d4);
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 3px solid #fef08a;
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.45);
+      animation: bannerPulse 1.8s ease-in-out infinite;
+    }
+
+    .ball-banner-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      letter-spacing: 0.3px;
+    }
+
+    .ball-banner-sub {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #fef9c3;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    @keyframes bannerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .ball-status-note {
+      position: relative;
+      z-index: 4;
+      margin: 12px auto 14px;
+      max-width: 620px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(254, 240, 138, 0.55);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fef08a;
+      line-height: 1.45;
+    }
+
+    .ball-crowd {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 8px 6px;
+    }
+
+    .ball-dancer {
+      width: 78px;
+      height: 78px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+    }
+
+    .ball-dancer:nth-child(odd) {
+      animation: danceLeft 0.78s ease-in-out infinite;
+    }
+
+    .ball-dancer:nth-child(even) {
+      animation: danceRight 0.78s ease-in-out infinite;
+    }
+
+    @keyframes danceLeft {
+      0%, 100% { transform: translateY(0) rotate(-6deg); }
+      50% { transform: translateY(-16px) rotate(7deg); }
+    }
+
+    @keyframes danceRight {
+      0%, 100% { transform: translateY(-12px) rotate(6deg); }
+      50% { transform: translateY(2px) rotate(-7deg); }
+    }
+
+    /* Animowane baloniki unoszące się na Balu */
+    .balloon {
+      position: absolute;
+      bottom: -85px;
+      width: 34px;
+      height: 42px;
+      border-radius: 50% 50% 46% 46%;
+      z-index: 2;
+      opacity: 0.92;
+      pointer-events: none;
+      animation: riseBalloon var(--dur, 6s) linear var(--delay, 0s) infinite;
+      box-shadow: inset -6px -8px 12px rgba(0, 0, 0, 0.16), inset 5px 6px 10px rgba(255, 255, 255, 0.45);
+    }
+
+    .balloon::after {
+      content: "";
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1.5px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    @keyframes riseBalloon {
+      0% {
+        transform: translateY(0) translateX(0) rotate(-4deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.95;
+      }
+      50% {
+        transform: translateY(-190px) translateX(var(--sway, 14px)) rotate(5deg);
+      }
+      88% {
+        opacity: 0.95;
+      }
+      100% {
+        transform: translateY(-390px) translateX(calc(var(--sway, 14px) * -0.5)) rotate(-4deg);
+        opacity: 0;
+      }
+    }
+
+    /* Wyszarzanie (dimming) gdy Bal Matludków jest aktywny / odblokowany */
+    .dimmed-by-ball {
+      filter: grayscale(0.82) brightness(0.84) !important;
+      opacity: 0.68 !important;
+      transition: filter 0.35s ease, opacity 0.35s ease;
+    }
+
+    .ball-active-banner {
+      background: linear-gradient(90deg, #fef08a, #fde047, #fbcfe8);
+      border: 2px solid #eab308;
+      color: #422006;
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin: 12px 0;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 3;
+    }
+
+    @media (max-width: 560px) {
+      .mascot-row,
+      .plus-quote-box {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+      }
+      .mascot-bubble {
+        text-align: center;
+      }
+      .mascot-bubble::before,
+      .mascot-bubble::after {
+        display: none;
+      }
+      .domino-half {
+        width: 50px;
+        height: 50px;
+      }
+      .score-table th,
+      .score-table td {
+        padding: 6px 4px;
+        font-size: 0.8rem;
+      }
+      .ball-dancer {
+        width: 62px;
+        height: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1 id="app-title" title="Wróć do strony głównej">MatDomino</h1>
+        <p id="header-subtitle" class="subtitle"></p>
+      </div>
+      <div class="header-controls">
+        <div class="lang-switch">
+          <button id="btn-pl" class="lang-btn active" type="button">PL</button>
+          <button id="btn-en" class="lang-btn" type="button">EN</button>
+        </div>
+        <button id="btn-abacus-matludek" class="abacus-matludek-btn" type="button" title="Podejrzyj tablicę wyników">
+          <span id="abacus-mascot-icon" class="top-mascot-icon-wrap"></span>
+          <span id="abacus-label">Wyniki</span>
+        </button>
+        <button id="btn-help-matludek" class="help-matludek-btn" type="button" title="Pomoc i zasady gry">
+          <span id="help-mascot-icon" class="top-mascot-icon-wrap"></span>
+          <span id="help-label">Pomoc</span>
+        </button>
+        <button id="btn-exit-matludek" class="exit-matludek-btn" type="button" title="Przerwij test i wróć do strony głównej">
+          <span id="exit-mascot-icon" class="top-mascot-icon-wrap"></span>
+          <span id="exit-label">Wyjście</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. Strona główna -->
+    <main id="screen-menu" class="card">
+      <div class="mascot-row">
+        <div id="menu-mascot" class="matludek"></div>
+        <div id="menu-bubble" class="mascot-bubble"></div>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+
+      <div id="menu-scoreboard-wrap"></div>
+      <div id="menu-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- Ekran pomocy -->
+    <main id="screen-help" class="card hidden">
+      <div class="mascot-row">
+        <div id="help-mascot" class="matludek"></div>
+        <div id="help-bubble" class="mascot-bubble"></div>
+      </div>
+      <div id="help-cards" class="help-cards"></div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button id="btn-help-back" class="primary-btn" type="button"></button>
+      </div>
+      <div id="help-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- 2. Ekran podglądu tablicy wyników u Matludka z liczydłem -->
+    <main id="screen-board" class="card hidden">
+      <div class="mascot-row">
+        <div id="board-mascot" class="matludek"></div>
+        <div id="board-bubble" class="mascot-bubble"></div>
+      </div>
+      <div id="board-page-wrap"></div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button id="btn-board-back" class="primary-btn" type="button"></button>
+      </div>
+      <div id="board-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- 3. Ekran wejścia do poziomu -->
+    <main id="screen-start" class="card hidden">
+      <div class="mascot-row">
+        <div id="start-mascot" class="matludek"></div>
+        <div id="start-bubble" class="mascot-bubble"></div>
+      </div>
+
+      <div id="intro-sum-stage" class="intro-sum-stage">
+        <div class="intro-stage-top">
+          <div id="intro-stage-caption" class="intro-stage-caption"></div>
+          <button id="btn-replay-sum" class="small-btn" type="button"></button>
+        </div>
+        <div id="intro-actors-row" class="intro-actors-row"></div>
+      </div>
+
+      <h2 id="start-heading"></h2>
+      <p id="start-desc"></p>
+      <ul class="info-list">
+        <li id="info-questions"></li>
+        <li id="info-time"></li>
+        <li id="info-pass"></li>
+      </ul>
+      <div class="btn-row">
+        <button id="btn-back-menu" class="secondary-btn" type="button"></button>
+        <button id="btn-start" class="primary-btn" type="button"></button>
+      </div>
+
+      <div id="start-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- 4. Ekran gry -->
+    <main id="screen-game" class="card hidden">
+      <div class="status-bar">
+        <span id="question-counter"></span>
+        <span id="timer">⏱ 02:00</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="mascot-row">
+        <div id="game-mascot" class="matludek game-size"></div>
+        <div id="game-bubble" class="mascot-bubble"></div>
+      </div>
+
+      <div id="mini-desk" class="desk">
+        <div id="desk-label" class="desk-label"></div>
+        <div id="desk-slot" class="desk-slot"></div>
+      </div>
+
+      <div id="domino-tray" class="domino-tray"></div>
+      <div id="hint-text" class="hint-text"></div>
+      <div id="feedback" class="feedback"></div>
+
+      <div id="game-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- 5. Ekran wyników -->
+    <main id="screen-result" class="card hidden">
+      <div class="mascot-row">
+        <div id="result-mascot" class="matludek"></div>
+        <div id="result-bubble" class="mascot-bubble"></div>
+      </div>
+
+      <div id="nick-box" class="nick-box">
+        <div id="nick-prompt" style="font-weight: 700; color: #1e3a8a;"></div>
+        <div class="nick-form">
+          <input
+            id="nick-input"
+            class="nick-input"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+          />
+          <button id="btn-save-nick" class="primary-btn" type="button" style="padding: 10px 18px; font-size: 0.95rem;"></button>
+        </div>
+        <div id="saved-status" class="saved-badge hidden"></div>
+      </div>
+
+      <div id="result-scoreboard-wrap"></div>
+
+      <div class="btn-row" style="margin-top: 18px;">
+        <button id="btn-result-menu" class="secondary-btn" type="button"></button>
+        <button id="btn-restart" class="primary-btn" type="button"></button>
+      </div>
+
+      <div id="result-plus-quote" class="plus-quote-box"></div>
+    </main>
+
+    <!-- 6. Ekran Poziomu 9 Bonus: Bal Matludków -->
+    <main id="screen-ball" class="card hidden">
+      <div class="mascot-row">
+        <div id="ball-lead-mascot" class="matludek"></div>
+        <div id="ball-lead-bubble" class="mascot-bubble"></div>
+      </div>
+
+      <div id="ball-arena" class="ball-arena">
+        <div class="ball-banner">
+          <div id="ball-banner-title" class="ball-banner-title"></div>
+          <div id="ball-banner-sub" class="ball-banner-sub"></div>
+        </div>
+        <div id="ball-status-note" class="ball-status-note"></div>
+        <div id="ball-crowd" class="ball-crowd"></div>
+      </div>
+
+      <div id="ball-nick-box" class="nick-box">
+        <div id="ball-nick-prompt" style="font-weight: 700; color: #1e3a8a;"></div>
+        <div class="nick-form">
+          <input
+            id="ball-nick-input"
+            class="nick-input"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+          />
+          <button id="btn-ball-save-nick" class="primary-btn" type="button" style="padding: 10px 18px; font-size: 0.95rem;"></button>
+        </div>
+        <div id="ball-saved-status" class="saved-badge hidden"></div>
+      </div>
+
+      <div id="ball-scoreboard-wrap"></div>
+
+      <div class="btn-row" style="margin-top: 18px;">
+        <button id="btn-ball-back" class="primary-btn" type="button"></button>
+      </div>
+
+      <div id="ball-plus-quote" class="plus-quote-box"></div>
+    </main>
+  </div>
+
+  <script>
+    const BONUS_BALL_POINTS = 100;
+
+    // Generator SVG dla Matludka
+    function createMatludekSVG(digit = "1", mood = "normal", color = "#3b82f6", waveArms = false) {
+      let mouth = `<path d="M35 61 Q45 71 55 61 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>`;
+      let eyeLeft = `
+        <circle cx="38" cy="48" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        <circle cx="38" cy="48" r="3.3" fill="#1e293b"/>
+      `;
+      let eyeRight = `
+        <circle cx="52" cy="48" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+        <circle cx="52" cy="48" r="3.3" fill="#1e293b"/>
+      `;
+      let brows = "";
+      let sparkles = "";
+
+      if (mood === "happy") {
+        mouth = `<path d="M34 59 Q45 73 56 59 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>`;
+        eyeLeft = `<path d="M33 48 Q38 42 43 48" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+        eyeRight = `<path d="M47 48 Q52 42 57 48" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+        sparkles = `
+          <text x="5" y="21" font-size="15">✨</text>
+          <text x="70" y="20" font-size="13">⭐</text>
+        `;
+      } else if (mood === "sad") {
+        mouth = `<path d="M36 66 Q45 60 54 66" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+        brows = `
+          <line x1="33" y1="42" x2="41" y2="45" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="57" y1="42" x2="49" y2="45" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+        `;
+      } else if (mood === "think") {
+        mouth = `<ellipse cx="45" cy="63" rx="5.5" ry="4.2" fill="#f43f5e" stroke="#1e293b" stroke-width="2.4"/>`;
+        brows = `
+          <line x1="34" y1="41" x2="42" y2="42" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="48" y1="43" x2="56" y2="40" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+        `;
+      }
+
+      const armClass = waveArms ? "celebrating" : "";
+      const fontSize = String(digit).length >= 2 ? "13" : "15";
+
+      return `
+        <svg class="${armClass}" viewBox="0 0 90 90" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          ${sparkles}
+          <rect x="16" y="13" width="58" height="63" rx="26" fill="${color}" stroke="#1e293b" stroke-width="3.5"/>
+          <line x1="45" y1="13" x2="45" y2="4" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="45" cy="4" r="3.5" fill="#facc15" stroke="#1e293b" stroke-width="2"/>
+          <rect x="31" y="17" width="28" height="19" rx="8" fill="rgba(255,255,255,0.92)" stroke="#1e293b" stroke-width="2"/>
+          <text x="45" y="31" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#0f172a" font-family="Inter, system-ui, sans-serif">${digit}</text>
+          ${eyeLeft}
+          ${eyeRight}
+          ${brows}
+          <circle cx="29" cy="55" r="3.8" fill="#fca5a5" opacity="0.72"/>
+          <circle cx="61" cy="55" r="3.8" fill="#fca5a5" opacity="0.72"/>
+          ${mouth}
+          <path class="arm-left" d="M16 48 Q5 41 7 31" stroke="#1e293b" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          <path class="arm-right" d="M74 48 Q85 41 83 31" stroke="#1e293b" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          <path d="M35 76 L35 84 M31 84 L39 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M55 76 L55 84 M51 84 L59 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function createAbacusMatludekSVG() {
+      return `
+        <svg viewBox="0 0 108 90" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="14" width="54" height="62" rx="25" fill="#0ea5e9" stroke="#1e293b" stroke-width="3.5"/>
+          <line x1="41" y1="14" x2="41" y2="5" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="41" cy="4" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="34" cy="47" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="48" cy="47" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="34" cy="47" r="3.2" fill="#1e293b"/>
+          <circle cx="48" cy="47" r="3.2" fill="#1e293b"/>
+          <path d="M34 59 Q41 68 48 59 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.2"/>
+          <path d="M32 76 L32 84 M28 84 L36 84" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M50 76 L50 84 M46 84 L54 84" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="64" y="28" width="36" height="44" rx="5" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
+          <line x1="68" y1="38" x2="96" y2="38" stroke="#78350f" stroke-width="2"/>
+          <line x1="68" y1="50" x2="96" y2="50" stroke="#78350f" stroke-width="2"/>
+          <line x1="68" y1="62" x2="96" y2="62" stroke="#78350f" stroke-width="2"/>
+          <circle cx="74" cy="38" r="3.5" fill="#ef4444"/>
+          <circle cx="82" cy="38" r="3.5" fill="#ef4444"/>
+          <circle cx="77" cy="50" r="3.5" fill="#22c55e"/>
+          <circle cx="88" cy="50" r="3.5" fill="#22c55e"/>
+          <circle cx="74" cy="62" r="3.5" fill="#3b82f6"/>
+          <circle cx="84" cy="62" r="3.5" fill="#3b82f6"/>
+        </svg>
+      `;
+    }
+
+    function createMatludekPlusSVG() {
+      return `
+        <svg viewBox="0 0 90 90" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="14" width="58" height="62" rx="26" fill="#16a34a" stroke="#1e293b" stroke-width="3.5"/>
+          <line x1="45" y1="14" x2="45" y2="5" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="45" cy="4" r="3.5" fill="#bbf7d0" stroke="#1e293b" stroke-width="2"/>
+          <path d="M45 20 V33 M38.5 26.5 H51.5" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="38" cy="49" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="52" cy="49" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="38" cy="49" r="3.3" fill="#1e293b"/>
+          <circle cx="52" cy="49" r="3.3" fill="#1e293b"/>
+          <path d="M35 61 Q45 70 55 61 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.4"/>
+          <path d="M16 48 Q6 42 8 34" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M74 48 Q84 42 82 34" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M35 76 L35 84 M31 84 L39 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M55 76 L55 84 M51 84 L59 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function createExitMatludekSVG() {
+      return `
+        <svg viewBox="0 0 90 90" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="14" width="58" height="62" rx="26" fill="#f43f5e" stroke="#1e293b" stroke-width="3.5"/>
+          <circle cx="38" cy="46" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="52" cy="46" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="38" cy="46" r="3.2" fill="#1e293b"/>
+          <circle cx="52" cy="46" r="3.2" fill="#1e293b"/>
+          <path d="M37 61 Q45 56 53 61" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M74 46 Q85 38 83 28" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function createHelpMatludekSVG() {
+      return `
+        <svg viewBox="0 0 90 90" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="13" width="58" height="63" rx="26" fill="#8b5cf6" stroke="#1e293b" stroke-width="3.5"/>
+          <line x1="45" y1="13" x2="45" y2="4" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="45" cy="4" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+          <rect x="31" y="17" width="28" height="19" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="45" y="31" text-anchor="middle" font-size="15" font-weight="900" fill="#5b21b6" font-family="Inter, system-ui, sans-serif">?</text>
+          <circle cx="38" cy="48" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="52" cy="48" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="38" cy="48" r="3.2" fill="#1e293b"/>
+          <circle cx="52" cy="48" r="3.2" fill="#1e293b"/>
+          <circle cx="29" cy="55" r="3.6" fill="#fca5a5" opacity="0.7"/>
+          <circle cx="61" cy="55" r="3.6" fill="#fca5a5" opacity="0.7"/>
+          <path d="M35 61 Q45 70 55 61 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2.4"/>
+          <path d="M16 48 Q6 42 8 34" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M74 48 Q84 42 82 34" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M35 76 L35 84 M31 84 L39 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M55 76 L55 84 M51 84 L59 84" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    const MASCOT_COLORS = ["#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#06b6d4", "#f97316", "#6366f1", "#eab308"];
+
+    function setMascot(el, digit, mood, color, animClass = "", waveArms = false) {
+      el.classList.remove("bounce", "wobble");
+      el.innerHTML = createMatludekSVG(digit, mood, color, waveArms);
+      if (animClass) {
+        void el.offsetWidth;
+        el.classList.add(animClass);
+      }
+    }
+
+    const PIP_PATTERNS = {
+      0: [],
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8],
+      7: [0, 2, 3, 4, 5, 6, 8],
+      8: [0, 1, 2, 3, 5, 6, 7, 8],
+      9: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    };
+
+    function renderDominoHalf(val) {
+      if (typeof val === "number" && Number.isInteger(val) && val >= 0 && val <= 9) {
+        const active = PIP_PATTERNS[val] || [];
+        let cells = "";
+        for (let i = 0; i < 9; i++) {
+          cells += `<span class="pip ${active.includes(i) ? "" : "empty"}"></span>`;
+        }
+        return `<div class="domino-half" title="${val}"><div class="pips-grid">${cells}</div></div>`;
+      }
+      return `<div class="domino-half">${val}</div>`;
+    }
+
+    function createDominoEl(leftVal, rightVal, extraClass = "") {
+      const div = document.createElement("div");
+      div.className = `domino ${extraClass}`.trim();
+      div.innerHTML = `${renderDominoHalf(leftVal)}<div class="domino-divider"></div>${renderDominoHalf(rightVal)}`;
+      return div;
+    }
+
+    const QUOTES = [
+      {
+        pl: "„Matematyka jest królową nauk, a arytmetyka królową matematyki.”",
+        en: "“Mathematics is the queen of the sciences, and arithmetic is the queen of mathematics.”",
+        author: "Carl Friedrich Gauss"
+      },
+      {
+        pl: "„Matematyka to język, w którym Bóg napisał wszechświat.”",
+        en: "“Mathematics is the language in which God has written the universe.”",
+        author: "Galileo Galilei"
+      },
+      {
+        pl: "„Matematyk to maszyna do zamieniania kawy w twierdzenia.”",
+        en: "“A mathematician is a device for turning coffee into theorems.”",
+        author: "Paul Erdős"
+      },
+      {
+        pl: "„Najważniejsza w nauce jest wyobraźnia. Ona otwiera drzwi do nowych odkryć.”",
+        en: "“Imagination is more important than knowledge. It opens doors to new discoveries.”",
+        author: "Albert Einstein"
+      },
+      {
+        pl: "„Matematyka jest najpiękniejszym i najpotężniejszym tworem ludzkiego ducha.”",
+        en: "“Mathematics is the most beautiful and most powerful creation of the human spirit.”",
+        author: "Stefan Banach"
+      },
+      {
+        pl: "„W matematyce nie ma drogi królewskiej – każdy musi przejść swoją własną ścieżkę.”",
+        en: "“There is no royal road to geometry — everyone must walk their own path.”",
+        author: "Euklides / Euclid"
+      },
+      {
+        pl: "„Błędy są bramą do odkryć. Nie bój się ich popełniać, ucz się z nich.”",
+        en: "“Mistakes are the portals of discovery. Don't fear them, learn from them.”",
+        author: "James Joyce"
+      },
+      {
+        pl: "„Logika zaprowadzi cię z punktu A do punktu B. Wyobraźnia zaprowadzi cię wszędzie.”",
+        en: "“Logic will get you from A to B. Imagination will take you everywhere.”",
+        author: "Albert Einstein"
+      }
+    ];
+
+    const FEEDBACK_GOOD = {
+      pl: [
+        "Świetnie! Idealnie ułożone domino!",
+        "Brawo! Mózg pracuje na pełnych obrotach!",
+        "Dokładnie tak! Matematyka Ci służy!",
+        "Znakomicie! Coraz bliżej mistrzostwa!",
+        "Rewelacja! Kolejny punkt na Twoim koncie!",
+        "Pięknie policzone!"
+      ],
+      en: [
+        "Great job! Perfect domino match!",
+        "Awesome! Your brain is running at full speed!",
+        "Exactly right! Math suits you!",
+        "Excellent! Getting closer to mastery!",
+        "Brilliant! Another point for you!",
+        "Nicely calculated!"
+      ]
+    };
+
+    const FEEDBACK_BAD = {
+      pl: [
+        "To nie był dobry pomysł – spróbuj jeszcze raz!",
+        "Blisko! Następnym razem na pewno się uda.",
+        "Nie martw się, nawet wielcy matematycy się mylą!",
+        "Ups, drobna pomyłka. Głowa do góry i jedziemy dalej!",
+        "Prawie! Sprawdź kropki jeszcze raz.",
+        "To tylko trening – każda próba czyni Cię lepszym!"
+      ],
+      en: [
+        "That wasn't the right idea – try again!",
+        "Close! You'll get it next time.",
+        "Don't worry, even great mathematicians make mistakes!",
+        "Oops, small slip. Chin up and keep going!",
+        "Almost! Count the dots again.",
+        "It's just practice – every try makes you stronger!"
+      ]
+    };
+
+    const LEVELS = [
+      {
+        id: 1,
+        age: "7–8",
+        mode: "add_10",
+        questionCount: 10,
+        timeLimitSec: 120,
+        intro: {
+          pl: "Cześć, jestem Jedynka! Na moim czole świeci 1 – razem policzymy kropki na dominach do 10. Dasz radę, bo w Ciebie wierzę!",
+          en: "Hi, I'm One! There's a 1 on my forehead — together we'll count domino dots up to 10. You've got this!"
+        },
+        motto: {
+          pl: "Każdy wielki matematyk zaczynał od małych kroczków i wesołego liczenia!",
+          en: "Every great mathematician started with small steps and joyful counting!"
+        },
+        title: { pl: "Rozdanie: start", en: "Deal: Start" },
+        desc: { pl: "Dodawanie z kropkami domina do 10", en: "Addition with domino dots up to 10" }
+      },
+      {
+        id: 2,
+        age: "7–8",
+        mode: "add_sub_20",
+        questionCount: 10,
+        timeLimitSec: 120,
+        intro: {
+          pl: "Cześć, jestem Dwójka! U mnie poćwiczysz dodawanie i odejmowanie do 20. Nie bój się próbować – każda kostka domina to nowa przygoda!",
+          en: "Hi, I'm Two! Here you'll practice addition and subtraction up to 20. Don't be afraid to try — every domino is a new adventure!"
+        },
+        motto: {
+          pl: "Dodawaj uśmiech i odejmuj tremy – liczenie do 20 wchodzi w krew!",
+          en: "Add a smile and subtract stage fright — counting to 20 gets easier every minute!"
+        },
+        title: { pl: "Rozdanie: do 20", en: "Deal: up to 20" },
+        desc: { pl: "Dodawanie i odejmowanie do 20", en: "Addition & subtraction up to 20" }
+      },
+      {
+        id: 3,
+        age: "7–8",
+        mode: "mul_easy",
+        questionCount: 10,
+        timeLimitSec: 120,
+        intro: {
+          pl: "Cześć, jestem Trójka! Ze mną błyskawicznie polubisz mnożenie przez 2, 5 i 10. Zobaczysz, jakie to sprytne skróty!",
+          en: "Hi, I'm Three! With me you'll quickly love multiplying by 2, 5, and 10. See what clever shortcuts they are!"
+        },
+        motto: {
+          pl: "Mnożenie to szybkie dodawanie – skocz po gwiazdki jak prawdziwy mistrz!",
+          en: "Multiplication is fast addition — jump for stars like a true champion!"
+        },
+        title: { pl: "Tabliczka: start", en: "Times Tables: Start" },
+        desc: { pl: "Mnożenie przez 2, 5 i 10", en: "Multiplying by 2, 5 and 10" }
+      },
+      {
+        id: 4,
+        age: "9–10",
+        mode: "add_sub_100",
+        questionCount: 10,
+        timeLimitSec: 150,
+        intro: {
+          pl: "Cześć, jestem Czwórka! U mnie rozruszamy liczby aż do 100. Spokojnie, krok po kroku – Twój umysł jest super mocny!",
+          en: "Hi, I'm Four! Here we'll warm up numbers up to 100. Step by step — your mind is super strong!"
+        },
+        motto: {
+          pl: "Setka to żaden straszak, gdy dzielisz działanie na małe, sprytne kawałki!",
+          en: "A hundred isn't scary when you break it into smart little steps!"
+        },
+        title: { pl: "Rozdanie: do 100", en: "Deal: up to 100" },
+        desc: { pl: "Dodawanie i odejmowanie do 100", en: "Addition & subtraction up to 100" }
+      },
+      {
+        id: 5,
+        age: "9–10",
+        mode: "mul_full",
+        questionCount: 10,
+        timeLimitSec: 150,
+        intro: {
+          pl: "Cześć, jestem Piątka! Ze mną opanujesz całą tabliczkę mnożenia od 2 do 10. Powtarzaj na głos i łap rekordy!",
+          en: "Hi, I'm Five! With me you'll master the full times table from 2 to 10. Practice and grab high scores!"
+        },
+        motto: {
+          pl: "Każdy przykład, który rozwiążesz dzisiaj, jutro będzie dla Ciebie bułką z masłem!",
+          en: "Every problem you solve today will feel like a breeze tomorrow!"
+        },
+        title: { pl: "Tabliczka: 2–10", en: "Times Tables: 2–10" },
+        desc: { pl: "Pełna tabliczka mnożenia", en: "Full multiplication table" }
+      },
+      {
+        id: 6,
+        age: "9–10",
+        mode: "logic_seq",
+        questionCount: 8,
+        timeLimitSec: 160,
+        intro: {
+          pl: "Cześć, jestem Szóstka! U mnie wcielisz się w detektywa liczb i zgadniesz, co kryje się dalej w ciągu. Szukaj ukrytego rytmu!",
+          en: "Hi, I'm Six! Here you'll become a number detective and spot what comes next in the sequence. Find the hidden rhythm!"
+        },
+        motto: {
+          pl: "Wypatruj wzorów jak łowca skarbów – logika zawsze zostawia ślad!",
+          en: "Spot patterns like a treasure hunter — logic always leaves a clue!"
+        },
+        title: { pl: "Logika: ciągi", en: "Logic: Sequences" },
+        desc: { pl: "Znajdź kolejną liczbę w ciągu", en: "Find the next number in sequence" }
+      },
+      {
+        id: 7,
+        age: "11–12",
+        mode: "mul_div_12",
+        questionCount: 10,
+        timeLimitSec: 150,
+        intro: {
+          pl: "Cześć, jestem Siódemka! U mnie zmierzysz się z mnożeniem do 12×12 i dzieleniem. Pamiętaj: dzielenie to po prostu odwrotne mnożenie!",
+          en: "Hi, I'm Seven! Here you'll take on multiplication up to 12×12 and division. Remember: division is just multiplication in reverse!"
+        },
+        motto: {
+          pl: "Nie zwalniaj – odważne myślenie otwiera wszystkie drzwi do wysokich wyników!",
+          en: "Keep going — bold thinking unlocks top scores every time!"
+        },
+        title: { pl: "Mnożenie i dzielenie", en: "Multiply & Divide" },
+        desc: { pl: "Zakres do 12×12 oraz dzielenie", en: "Up to 12×12 and division" }
+      },
+      {
+        id: 8,
+        age: "13–15",
+        mode: "challenge",
+        questionCount: 10,
+        timeLimitSec: 180,
+        intro: {
+          pl: "Cześć, jestem Ósemka! To poziom dla odważnych: liczby ujemne, potęgi i sprytne wyzwania. Pokaż, na co Cię stać!",
+          en: "Hi, I'm Eight! This level is for bold thinkers: negative numbers, powers, and clever challenges. Show what you can do!"
+        },
+        motto: {
+          pl: "Prawdziwy mistrz nie boi się trudnego zadania – traktuje je jak fajną zagadkę!",
+          en: "A true master doesn't fear a tough problem — they treat it like a fun puzzle!"
+        },
+        title: { pl: "Wyzwanie: Miks", en: "Challenge: Mix" },
+        desc: { pl: "Liczby ujemne, potęgi i logika", en: "Negative numbers, powers & logic" }
+      },
+      {
+        id: 9,
+        age: "BONUS",
+        mode: "ball",
+        isBonusBall: true,
+        questionCount: 0,
+        timeLimitSec: 0,
+        intro: {
+          pl: "Witaj na Poziomie 9 – Wielkim Balu Matludków! Tu nie ma zwykłych ćwiczeń: gdy ktoś ma najkrótszy czas lub najwięcej punktów w tabeli, włącza się bal z balonikami, Matludki świętują pod banerem, a nagroda +100 pkt trafia prosto do tabeli!",
+          en: "Welcome to Level 9 — The Grand Mathling Ball! No standard drills here: when someone has the fastest time or top points on the board, the balloon ball lights up, Mathlings celebrate under a banner, and +100 bonus points are added to the table!"
+        },
+        motto: {
+          pl: "Baloniki w górę! Szybkość i punkty otwierają parkiet dla Matludków!",
+          en: "Balloons up! Speed and points open the dance floor for Mathlings!"
+        },
+        title: { pl: "Bal Matludków", en: "Mathling Ball" },
+        desc: { pl: "Bez ćwiczeń • Balonikowy bal i +100 pkt za rekord czasu lub punktów", en: "No exercises • Balloon ball & +100 pts for fastest time or top score" }
+      }
+    ];
+
+    const UI_TEXTS = {
+      pl: {
+        appTitle: "MatDomino",
+        headerSubtitle: "Matludki & Domino (7–15 lat + Bonus 9)",
+        abacusLabel: "Wyniki",
+        helpLabel: "Pomoc",
+        exitLabel: "Wyjście",
+        plusName: "Matludek Plus",
+        helpBubble: "Cześć! Jestem Matludkiem Pomocnikiem (?). Tu znajdziesz najważniejsze wskazówki, jak bawić się w MatDomino oraz w Poziomie 9 Bal Matludków!",
+        helpBackBtn: "Wróć",
+        helpCards: [
+          {
+            title: "1. Matludki z cyframi (1–8)",
+            desc: "Każdy poziom 1–8 ma własnego Matludka z numerem na czole dopasowanym do wieku (7–15 lat) i rodzaju zadań."
+          },
+          {
+            title: "2. Przeciągnij lub kliknij domino",
+            desc: "Na mini pulpicie przeciągnij pasującą kostkę domina w wyznaczone miejsce albo po prostu kliknij wybraną kostkę."
+          },
+          {
+            title: "3. Poziom 9 Bonus – Bal Matludków",
+            desc: "Nie ma tam ćwiczeń! Gdy gracz ma najkrótszy czas lub najwięcej punktów w tabeli, włącza się wyszarzenie, animacja balu z balonikami, wielu Matludków z banerem oraz +100 pkt doliczanych do tabeli."
+          },
+          {
+            title: "4. Matludek Plus i Wyniki",
+            desc: "Na dole ekranu Matludek Plus dzieli się sentencjami matematycznymi, a przycisk Wyniki otwiera tablicę TOP 10 z liczydłem."
+          }
+        ],
+        menuBubble: "Cześć! Jestem Matludkiem prowadzącym (=). Kliknij dowolnego Matludka z cyfrą na czole lub wejdź na Poziom 9 Bonus: Bal Matludków!",
+        boardBubble: "Oto tablica wyników! Na moim liczydle widać punkty, gwiazdki i czas każdej rundy.",
+        boardBackBtn: "Wróć",
+        deskLabel: "Mini pulpit Matludka",
+        dropHere: "Upuść domino",
+        hintText: "💡 Możesz przeciągnąć kostkę domina myszką na pulpit albo ją kliknąć.",
+        introStageCaption: (a, b, sum) => `🎉 Podchodzą ${a} oraz ${b}, dołącza ${sum} (ich suma!) i wszyscy razem podskakują oraz machają rączkami!`,
+        replaySumBtn: "Powtórz animację",
+        resultWinNickHint: "Jak się nazywasz albo jaki masz nick?",
+        resultRetryNickHint: "Spróbuj jeszcze raz, żeby zdobyć minimum 2 gwiazdki! Podaj też imię lub nick na tablicę.",
+        timeUpBubble: "Czas się skończył! Pokazuję jeszcze poprawną odpowiedź i przechodzimy do wyników.",
+        timeUpFeedback: (ans) => `⏰ Czas minął! Poprawna odpowiedź to: ${ans}`,
+        ageLabel: (a) => (a === "BONUS" ? "POZIOM 9" : `${a} lat`),
+        infoQuestions: (n) => (n === 0 ? "Liczba pytań: brak (bez ćwiczeń – poziom bonusowy!)" : `Liczba pytań: ${n}`),
+        infoTime: (s) => (s === 0 ? "Limit czasu: brak limitu – liczy się najkrótszy czas w tabeli!" : `Limit czasu: ${s} sek.`),
+        infoPass: "Warunek Balu: najkrótszy czas lub najwięcej punktów w tabeli → animacja balu + 100 pkt do tabeli!",
+        startBtn: "Wejdź na Bal Matludków",
+        startNormalBtn: "Rozpocznij rundę",
+        backBtn: "← Strona główna",
+        questionLabel: (i, total) => `Pytanie ${i} / ${total}`,
+        correctAnsSuffix: (ans) => ` (Poprawny wynik: ${ans})`,
+        resultPassed: "Brawo! Poziom zaliczony!",
+        resultRetry: "Spróbuj jeszcze raz, żeby zdobyć minimum 2 gwiazdki.",
+        resultStats: (c, t, p, s, pts) => `Wynik: ${c}/${t} (${p}%) • Punkty: ${pts} pkt • Czas: ${s}s`,
+        restartBtn: "Zagraj ponownie",
+        nickPrompt: "Matludek pyta na koniec: jak masz na imię lub jaki wybierasz nick?",
+        nickPlaceholder: "np. Kuba / MatMistrz",
+        saveNickBtn: "Zapisz na tablicy",
+        savedBadge: (name, pts, sec) => `✓ Zapisano dla: ${name} (${pts} pkt • ${sec}s)`,
+        boardTitle: "🏆 Tablica punktacji (TOP 10)",
+        clearBoardBtn: "Wyczyść tablicę",
+        colRank: "#",
+        colPlayer: "Gracz / Nick",
+        colLevel: "Poziom",
+        colPoints: "Punkty",
+        colTime: "Czas",
+        colStars: "Gwiazdki",
+        emptyBoard: "Brak zapisanych wyników. Zagraj rundę i wpisz swój nick na koniec!",
+        ballBannerTitle: "🎈 BAL MATLUDKÓW – WIELKA FESTA! 🎈",
+        ballBannerSub: `Otrzymujesz extra punkty +${BONUS_BALL_POINTS} pkt doliczone do tabeli!`,
+        ballLeadBubble: `Witaj na Balu Matludków (Poziom 9)! Bez ćwiczeń – gdy masz najkrótszy czas lub najwięcej punktów, świętujemy z balonikami i dodajemy +${BONUS_BALL_POINTS} pkt!`,
+        ballActiveNote: (nick, reasons, totalPts) =>
+          `✨ Aktywowany Bal dla: ${nick} (${reasons.join(" oraz ")})! Doliczono +${BONUS_BALL_POINTS} pkt — łączny wynik w tabeli: ${totalPts} pkt!`,
+        ballWaitingNote: `Brak jeszcze rekordu czasu lub punktów w tabeli. Wpisz swój nick poniżej, aby zapisać wynik na Balu i otrzymać +${BONUS_BALL_POINTS} pkt, albo osiągnij najlepszy czas/punkty w rundzie!`,
+        ballNickPrompt: "Wpisz swój nick, aby otrzymać +100 pkt za Bal Matludków i zapisać to w tabeli:",
+        ballSavedBadge: (name, pts) => `🎈 Extra +${BONUS_BALL_POINTS} pkt doliczone dla ${name}! Razem w tabeli: ${pts} pkt.`,
+        ballBackBtn: "Wróć na stronę główną",
+        reasonTopPoints: "najwięcej punktów w tabeli",
+        reasonFastestTime: "najkrótszy czas w tabeli",
+        reasonBallBonus: `nagroda Balu (+${BONUS_BALL_POINTS} pkt)`,
+        menuBallDimmedNotice: (nick) =>
+          `🎈 Trwa Bal Matludków dla: ${nick} (+${BONUS_BALL_POINTS} pkt) — plansza lekko przygaszona w klimacie balu!`
+      },
+      en: {
+        appTitle: "MatDomino",
+        headerSubtitle: "Mathlings & Dominoes (ages 7–15 + Bonus 9)",
+        abacusLabel: "Scores",
+        helpLabel: "Help",
+        exitLabel: "Exit",
+        plusName: "Mathling Plus",
+        helpBubble: "Hi! I'm Help Mathling (?). Here you'll find quick tips on MatDomino and Level 9 Mathling Ball!",
+        helpBackBtn: "Back",
+        helpCards: [
+          {
+            title: "1. Numbered Mathlings (1–8)",
+            desc: "Each level 1–8 has its own Mathling with a number on its forehead tailored to ages 7–15 and math topics."
+          },
+          {
+            title: "2. Drag or click a domino",
+            desc: "On the mini desk, drag the matching domino tile into the slot or simply click the tile you choose."
+          },
+          {
+            title: "3. Level 9 Bonus – Mathling Ball",
+            desc: "No exercises! When someone has the fastest time or top points on the board, dimming, a balloon ball animation, cheering Mathlings under a banner, and +100 pts added to the board trigger."
+          },
+          {
+            title: "4. Mathling Plus & Scores",
+            desc: "At the bottom, Mathling Plus shares math quotes, and Scores opens the TOP 10 abacus scoreboard."
+          }
+        ],
+        menuBubble: "Hi! I'm the host Mathling (=). Click any Mathling with a number on its forehead or enter Level 9 Bonus: Mathling Ball!",
+        boardBubble: "Here is the scoreboard! My abacus shows points, stars, and time for every round.",
+        boardBackBtn: "Back",
+        deskLabel: "Mathling's Mini Desk",
+        dropHere: "Drop domino",
+        hintText: "💡 You can drag a domino tile onto the desk or click it.",
+        introStageCaption: (a, b, sum) => `${a} and ${b} walk up, ${sum} (their sum!) joins in, and everyone jumps and waves with joy!`,
+        replaySumBtn: "Replay animation",
+        resultWinNickHint: "What's your name or nickname?",
+        resultRetryNickHint: "Try again to earn at least 2 stars! Enter your name or nickname for the board too.",
+        timeUpBubble: "Time's up! Let's show the right answer first and switch to the results board.",
+        timeUpFeedback: (ans) => `⏰ Time's up! The correct answer was: ${ans}`,
+        ageLabel: (a) => (a === "BONUS" ? "LEVEL 9" : `Ages ${a}`),
+        infoQuestions: (n) => (n === 0 ? "Questions: none (no exercises — bonus ball level!)" : `Questions: ${n}`),
+        infoTime: (s) => (s === 0 ? "Time limit: none — fastest time on the board wins!" : `Time limit: ${s} sec`),
+        infoPass: "Ball trigger: fastest time or highest points on the board → balloon ball + 100 pts added to board!",
+        startBtn: "Enter Mathling Ball",
+        startNormalBtn: "Start Round",
+        backBtn: "← Home",
+        questionLabel: (i, total) => `Question ${i} / ${total}`,
+        correctAnsSuffix: (ans) => ` (Correct result: ${ans})`,
+        resultPassed: "Great job! Level passed!",
+        resultRetry: "Try again to earn at least 2 stars.",
+        resultStats: (c, t, p, s, pts) => `Score: ${c}/${t} (${p}%) • Points: ${pts} pts • Time: ${s}s`,
+        restartBtn: "Play Again",
+        nickPrompt: "Mathling asks at the end: what is your name or nickname?",
+        nickPlaceholder: "e.g. Alex / DominoPro",
+        saveNickBtn: "Save to Board",
+        savedBadge: (name, pts, sec) => `✓ Saved for: ${name} (${pts} pts • ${sec}s)`,
+        boardTitle: "🏆 Scoreboard (TOP 10)",
+        clearBoardBtn: "Clear Board",
+        colRank: "#",
+        colPlayer: "Player / Nick",
+        colLevel: "Level",
+        colPoints: "Points",
+        colTime: "Time",
+        colStars: "Stars",
+        emptyBoard: "No scores yet. Play a round and enter your nickname at the end!",
+        ballBannerTitle: "🎈 MATHLING BALL – GRAND PARTY! 🎈",
+        ballBannerSub: `You receive extra points +${BONUS_BALL_POINTS} pts added to the board!`,
+        ballLeadBubble: `Welcome to Mathling Ball (Level 9)! No exercises — when you have the fastest time or highest points, we celebrate with balloons and add +${BONUS_BALL_POINTS} pts!`,
+        ballActiveNote: (nick, reasons, totalPts) =>
+          `✨ Ball active for: ${nick} (${reasons.join(" and ")})! Added +${BONUS_BALL_POINTS} pts — total on board: ${totalPts} pts!`,
+        ballWaitingNote: `No time or point record on the board yet. Enter your nickname below to join the Ball and receive +${BONUS_BALL_POINTS} pts, or set a top time/score in a round!`,
+        ballNickPrompt: "Enter your nickname to get +100 pts for the Mathling Ball and add it to the board:",
+        ballSavedBadge: (name, pts) => `🎈 Extra +${BONUS_BALL_POINTS} pts added for ${name}! Total on board: ${pts} pts.`,
+        ballBackBtn: "Back to Home",
+        reasonTopPoints: "highest points on the board",
+        reasonFastestTime: "fastest time on the board",
+        reasonBallBonus: `Ball reward (+${BONUS_BALL_POINTS} pts)`,
+        menuBallDimmedNotice: (nick) =>
+          `🎈 Mathling Ball active for: ${nick} (+${BONUS_BALL_POINTS} pts) — board gently dimmed in party mode!`
+      }
+    };
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[randInt(0, arr.length - 1)];
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function makeDistractors(answer, count, allowNegative = false) {
+      const set = new Set();
+      let spread = Math.max(3, Math.round(Math.abs(answer) * 0.25));
+      if (spread > 10) spread = 10;
+
+      let guard = 0;
+      while (set.size < count && guard < 100) {
+        guard++;
+        let delta = randInt(-spread, spread);
+        if (delta === 0) continue;
+        let val = answer + delta;
+        if (!allowNegative && val < 0) continue;
+        set.add(val);
+      }
+      return Array.from(set);
+    }
+
+    function makeDominoOption(value, isCorrect) {
+      return { value, left: "=", right: value, isCorrect };
+    }
+
+    function generateQuestion(mode) {
+      if (mode === "add_10") {
+        const a = randInt(0, 9);
+        const b = randInt(0, Math.min(9, 10 - a));
+        const answer = a + b;
+        const opts = shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+          makeDominoOption(v, v === answer)
+        );
+        return {
+          key: `a10:${a}+${b}`,
+          prompt: {
+            pl: `Ile kropek mamy razem? ${a} + ${b} = ?`,
+            en: `How many dots in total? ${a} + ${b} = ?`
+          },
+          left: a,
+          right: b,
+          op: "+",
+          answer,
+          options: opts
+        };
+      }
+
+      if (mode === "add_sub_20") {
+        if (Math.random() < 0.5) {
+          const a = randInt(2, 15);
+          const b = randInt(1, Math.min(9, 20 - a));
+          const answer = a + b;
+          return {
+            key: `as20:${a}+${b}`,
+            prompt: { pl: `Policz na dominach: ${a} + ${b} = ?`, en: `Add the dominoes: ${a} + ${b} = ?` },
+            left: a,
+            right: b,
+            op: "+",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        } else {
+          const a = randInt(5, 20);
+          const b = randInt(1, Math.min(9, a));
+          const answer = a - b;
+          return {
+            key: `as20:${a}-${b}`,
+            prompt: { pl: `Odejmij kostkę: ${a} - ${b} = ?`, en: `Subtract: ${a} - ${b} = ?` },
+            left: a,
+            right: b,
+            op: "−",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        }
+      }
+
+      if (mode === "mul_easy") {
+        const a = pickRandom([2, 5, 10]);
+        const b = randInt(1, 9);
+        const answer = a * b;
+        return {
+          key: `me:${a}x${b}`,
+          prompt: { pl: `Ile to jest ${a} × ${b}?`, en: `What is ${a} × ${b}?` },
+          left: a,
+          right: b,
+          op: "×",
+          answer,
+          options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+            makeDominoOption(v, v === answer)
+          )
+        };
+      }
+
+      if (mode === "add_sub_100") {
+        if (Math.random() < 0.5) {
+          const a = randInt(10, 80);
+          const b = randInt(5, 100 - a);
+          const answer = a + b;
+          return {
+            key: `as100:${a}+${b}`,
+            prompt: { pl: `Dodaj dwie liczby: ${a} + ${b} = ?`, en: `Add two numbers: ${a} + ${b} = ?` },
+            left: a,
+            right: b,
+            op: "+",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        } else {
+          const a = randInt(25, 100);
+          const b = randInt(5, a - 1);
+          const answer = a - b;
+          return {
+            key: `as100:${a}-${b}`,
+            prompt: { pl: `Odejmij: ${a} - ${b} = ?`, en: `Subtract: ${a} - ${b} = ?` },
+            left: a,
+            right: b,
+            op: "−",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        }
+      }
+
+      if (mode === "mul_full") {
+        const a = randInt(2, 10);
+        const b = randInt(2, 10);
+        const answer = a * b;
+        return {
+          key: `mf:${a}x${b}`,
+          prompt: { pl: `Ile to jest ${a} × ${b}?`, en: `What is ${a} × ${b}?` },
+          left: a,
+          right: b,
+          op: "×",
+          answer,
+          options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+            makeDominoOption(v, v === answer)
+          )
+        };
+      }
+
+      if (mode === "logic_seq") {
+        const start = randInt(1, 15);
+        const step = randInt(2, 8);
+        const seq = [start, start + step, start + step * 2];
+        const answer = start + step * 3;
+        return {
+          key: `seq:${start}:${step}`,
+          prompt: {
+            pl: `Jaka liczba będzie następna w ciągu? ${seq.join(", ")}, ?`,
+            en: `What number comes next? ${seq.join(", ")}, ?`
+          },
+          left: seq[1],
+          right: seq[2],
+          op: "→",
+          answer,
+          options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+            makeDominoOption(v, v === answer)
+          )
+        };
+      }
+
+      if (mode === "mul_div_12") {
+        if (Math.random() < 0.5) {
+          const a = randInt(3, 12);
+          const b = randInt(3, 12);
+          const answer = a * b;
+          return {
+            key: `md:${a}x${b}`,
+            prompt: { pl: `Ile to jest ${a} × ${b}?`, en: `What is ${a} × ${b}?` },
+            left: a,
+            right: b,
+            op: "×",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        } else {
+          const b = randInt(2, 12);
+          const answer = randInt(2, 12);
+          const a = b * answer;
+          return {
+            key: `md:${a}/${b}`,
+            prompt: { pl: `Ile to jest ${a} ÷ ${b}?`, en: `What is ${a} ÷ ${b}?` },
+            left: a,
+            right: b,
+            op: "÷",
+            answer,
+            options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+              makeDominoOption(v, v === answer)
+            )
+          };
+        }
+      }
+
+      if (Math.random() < 0.5) {
+        const a = randInt(-20, 15);
+        const b = randInt(-20, 15);
+        const answer = a + b;
+        return {
+          key: `ch:n:${a}+${b}`,
+          prompt: {
+            pl: `Oblicz na dominach: ${a} + (${b}) = ?`,
+            en: `Calculate: ${a} + (${b}) = ?`
+          },
+          left: a,
+          right: b,
+          op: "+",
+          answer,
+          options: shuffle([answer, ...makeDistractors(answer, 3, true)]).map((v) =>
+            makeDominoOption(v, v === answer)
+          )
+        };
+      } else {
+        const base = randInt(2, 12);
+        const answer = base * base;
+        return {
+          key: `ch:p:${base}`,
+          prompt: { pl: `Ile to jest ${base}²?`, en: `What is ${base}²?` },
+          left: base,
+          right: base,
+          op: "×",
+          answer,
+          options: shuffle([answer, ...makeDistractors(answer, 3, false)]).map((v) =>
+            makeDominoOption(v, v === answer)
+          )
+        };
+      }
+    }
+
+    function generateRound(level) {
+      const questions = [];
+      const used = new Set();
+      let guard = 0;
+      while (questions.length < level.questionCount && guard < 200) {
+        guard++;
+        const q = generateQuestion(level.mode);
+        if (used.has(q.key)) continue;
+        used.add(q.key);
+        questions.push(q);
+      }
+      return { level, questions };
+    }
+
+    function calculatePoints(level, correct, elapsedSec) {
+      const basePts = correct * 100 * level.id;
+      const timeLeft = Math.max(0, level.timeLimitSec - elapsedSec);
+      const timeBonus = Math.round((timeLeft / level.timeLimitSec) * 50 * level.id);
+      return basePts + timeBonus;
+    }
+
+    function scoreRound(round, answers, elapsedSec) {
+      let correct = 0;
+      round.questions.forEach((q, idx) => {
+        if (answers[idx] === q.answer) correct++;
+      });
+      const total = round.questions.length;
+      const percent = Math.round((correct / total) * 100);
+      const inTime = elapsedSec <= round.level.timeLimitSec;
+      let stars = 0;
+      if (percent === 100 && inTime) stars = 3;
+      else if (percent >= 80) stars = 2;
+      else if (percent >= 60) stars = 1;
+      const points = calculatePoints(round.level, correct, elapsedSec);
+      return { correct, total, percent, stars, inTime, passed: stars >= 2, points };
+    }
+
+    const STORAGE_KEY = "matdomino_progress_v4";
+    const SCOREBOARD_KEY = "matdomino_scoreboard_v4";
+    const LAST_NICK_KEY = "matdomino_last_nick_v4";
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { levels: {} };
+      } catch {
+        return { levels: {} };
+      }
+    }
+
+    function saveLevelResult(levelId, stars, percent) {
+      const progress = loadProgress();
+      const prev = progress.levels[levelId] || { bestStars: 0, bestPercent: 0, passed: false };
+      progress.levels[levelId] = {
+        bestStars: Math.max(prev.bestStars, stars),
+        bestPercent: Math.max(prev.bestPercent, percent),
+        passed: prev.passed || stars >= 2
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch {}
+    }
+
+    function loadScoreboard() {
+      try {
+        const raw = localStorage.getItem(SCOREBOARD_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function sortScoreboard(entries) {
+      return [...entries].sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.stars !== a.stars) return b.stars - a.stars;
+        return a.elapsedSec - b.elapsedSec;
+      });
+    }
+
+    function saveScoreboard(entries) {
+      try {
+        localStorage.setItem(SCOREBOARD_KEY, JSON.stringify(sortScoreboard(entries).slice(0, 20)));
+      } catch {}
+    }
+
+    function sanitizeNick(raw) {
+      const cleaned = (raw || "").trim().replace(/\s+/g, " ").slice(0, 18);
+      return cleaned || (lang === "pl" ? "Gracz" : "Player");
+    }
+
+    // Sprawdza w tabeli, kto ma najwięcej punktów oraz najkrótszy czas (spośród wpisów z czasem > 0 lub najmniejszym elapsedSec)
+    function evaluateBallEligibility(board, candidateEntry = null) {
+      const pool = candidateEntry ? [...board, candidateEntry] : [...board];
+      if (pool.length === 0) {
+        return { qualified: false, reasons: [], topPoints: 0, fastestSec: null };
+      }
+
+      const topPoints = Math.max(...pool.map((e) => Number(e.points) || 0));
+      const timedEntries = pool.filter((e) => typeof e.elapsedSec === "number" && e.elapsedSec > 0);
+      const fastestSec = timedEntries.length > 0 ? Math.min(...timedEntries.map((e) => e.elapsedSec)) : null;
+
+      if (!candidateEntry) {
+        return {
+          qualified: topPoints > 0 || fastestSec !== null,
+          reasons: [],
+          topPoints,
+          fastestSec
+        };
+      }
+
+      const reasons = [];
+      const t = UI_TEXTS[lang];
+      if ((Number(candidateEntry.points) || 0) >= topPoints && topPoints > 0) {
+        reasons.push(t.reasonTopPoints);
+      }
+      if (
+        fastestSec !== null &&
+        typeof candidateEntry.elapsedSec === "number" &&
+        candidateEntry.elapsedSec <= fastestSec
+      ) {
+        reasons.push(t.reasonFastestTime);
+      }
+
+      return {
+        qualified: reasons.length > 0,
+        reasons,
+        topPoints,
+        fastestSec
+      };
+    }
+
+    function addScoreEntry(rawNick, result, elapsedSec, level) {
+      const nick = sanitizeNick(rawNick);
+      try {
+        localStorage.setItem(LAST_NICK_KEY, nick);
+      } catch {}
+
+      const board = loadScoreboard();
+      const draftEntry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        nick,
+        levelId: level.id,
+        levelTitle: level.title,
+        points: result.points,
+        stars: result.stars,
+        percent: result.percent,
+        elapsedSec,
+        ballBonusApplied: false,
+        date: new Date().toISOString()
+      };
+
+      const check = evaluateBallEligibility(board, draftEntry);
+      if (check.qualified) {
+        draftEntry.points += BONUS_BALL_POINTS;
+        draftEntry.ballBonusApplied = true;
+        ballActiveState = {
+          active: true,
+          nick,
+          reasons: check.reasons,
+          points: draftEntry.points,
+          elapsedSec
+        };
+        saveLevelResult(9, 3, 100);
+      }
+
+      board.push(draftEntry);
+      saveScoreboard(board);
+      return draftEntry.id;
+    }
+
+    function awardBallBonusToNick(rawNick) {
+      const nick = sanitizeNick(rawNick);
+      try {
+        localStorage.setItem(LAST_NICK_KEY, nick);
+      } catch {}
+
+      const board = loadScoreboard();
+      const existingIdx = board.findIndex(
+        (item) => item.nick.toLowerCase() === nick.toLowerCase()
+      );
+
+      let targetEntry;
+      if (existingIdx !== -1) {
+        targetEntry = { ...board[existingIdx] };
+        targetEntry.points = (Number(targetEntry.points) || 0) + BONUS_BALL_POINTS;
+        targetEntry.stars = Math.max(targetEntry.stars || 0, 3);
+        targetEntry.ballBonusApplied = true;
+        targetEntry.date = new Date().toISOString();
+        board[existingIdx] = targetEntry;
+      } else {
+        const currentTopPts = board.length > 0 ? Math.max(...board.map((x) => Number(x.points) || 0)) : 0;
+        const timed = board.filter((x) => typeof x.elapsedSec === "number" && x.elapsedSec > 0);
+        const fastest = timed.length > 0 ? Math.min(...timed.map((x) => x.elapsedSec)) : 12;
+
+        targetEntry = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          nick,
+          levelId: 9,
+          levelTitle: LEVELS[8].title,
+          points: currentTopPts + BONUS_BALL_POINTS,
+          stars: 3,
+          percent: 100,
+          elapsedSec: fastest,
+          ballBonusApplied: true,
+          date: new Date().toISOString()
+        };
+        board.push(targetEntry);
+      }
+
+      saveScoreboard(board);
+      saveLevelResult(9, 3, 100);
+      lastEntryId = targetEntry.id;
+
+      const t = UI_TEXTS[lang];
+      ballActiveState = {
+        active: true,
+        nick: targetEntry.nick,
+        reasons: [t.reasonBallBonus],
+        points: targetEntry.points,
+        elapsedSec: targetEntry.elapsedSec
+      };
+
+      return targetEntry;
+    }
+
+    // Stan
+    let lang = localStorage.getItem("lang") || "pl";
+    let selectedLevel = LEVELS[0];
+    let currentRound = null;
+    let currentIndex = 0;
+    let answers = [];
+    let startTime = 0;
+    let timerInterval = null;
+    let finishTimeout = null;
+    let timeUpTriggered = false;
+    let lastResult = null;
+    let lastElapsed = 0;
+    let lastEntryId = null;
+    let previousScreenBeforeBoard = "menu";
+    let currentQuote = pickRandom(QUOTES);
+    let currentMascotDigit = "1";
+    let currentMascotColor = "#3b82f6";
+    let currentIntroTriplet = { a: 2, b: 3, sum: 5 };
+    let answeredCurrent = false;
+    let draggedValue = null;
+    let ballActiveState = {
+      active: false,
+      nick: "",
+      reasons: [],
+      points: 0,
+      elapsedSec: null
+    };
+
+    // DOM
+    const screenMenu = document.getElementById("screen-menu");
+    const screenHelp = document.getElementById("screen-help");
+    const screenBoard = document.getElementById("screen-board");
+    const screenStart = document.getElementById("screen-start");
+    const screenGame = document.getElementById("screen-game");
+    const screenResult = document.getElementById("screen-result");
+    const screenBall = document.getElementById("screen-ball");
+
+    const appTitle = document.getElementById("app-title");
+    const headerSubtitle = document.getElementById("header-subtitle");
+    const btnPl = document.getElementById("btn-pl");
+    const btnEn = document.getElementById("btn-en");
+    const btnAbacusMatludek = document.getElementById("btn-abacus-matludek");
+    const abacusMascotIcon = document.getElementById("abacus-mascot-icon");
+    const abacusLabel = document.getElementById("abacus-label");
+    const btnHelpMatludek = document.getElementById("btn-help-matludek");
+    const helpMascotIcon = document.getElementById("help-mascot-icon");
+    const helpLabel = document.getElementById("help-label");
+    const btnExitMatludek = document.getElementById("btn-exit-matludek");
+    const exitMascotIcon = document.getElementById("exit-mascot-icon");
+    const exitLabel = document.getElementById("exit-label");
+
+    const menuMascot = document.getElementById("menu-mascot");
+    const menuBubble = document.getElementById("menu-bubble");
+    const levelsGrid = document.getElementById("levels-grid");
+    const menuScoreboardWrap = document.getElementById("menu-scoreboard-wrap");
+    const menuPlusQuote = document.getElementById("menu-plus-quote");
+
+    const helpMascot = document.getElementById("help-mascot");
+    const helpBubble = document.getElementById("help-bubble");
+    const helpCardsEl = document.getElementById("help-cards");
+    const btnHelpBack = document.getElementById("btn-help-back");
+    const helpPlusQuote = document.getElementById("help-plus-quote");
+
+    const boardMascot = document.getElementById("board-mascot");
+    const boardBubble = document.getElementById("board-bubble");
+    const boardPageWrap = document.getElementById("board-page-wrap");
+    const btnBoardBack = document.getElementById("btn-board-back");
+    const boardPlusQuote = document.getElementById("board-plus-quote");
+
+    const startMascot = document.getElementById("start-mascot");
+    const startBubble = document.getElementById("start-bubble");
+    const introSumStage = document.getElementById("intro-sum-stage");
+    const introStageCaption = document.getElementById("intro-stage-caption");
+    const btnReplaySum = document.getElementById("btn-replay-sum");
+    const introActorsRow = document.getElementById("intro-actors-row");
+    const startHeading = document.getElementById("start-heading");
+    const startDesc = document.getElementById("start-desc");
+    const infoQuestions = document.getElementById("info-questions");
+    const infoTime = document.getElementById("info-time");
+    const infoPass = document.getElementById("info-pass");
+    const btnStart = document.getElementById("btn-start");
+    const btnBackMenu = document.getElementById("btn-back-menu");
+    const startPlusQuote = document.getElementById("start-plus-quote");
+
+    const questionCounter = document.getElementById("question-counter");
+    const timerEl = document.getElementById("timer");
+    const progressFill = document.getElementById("progress-fill");
+    const gameMascot = document.getElementById("game-mascot");
+    const gameBubble = document.getElementById("game-bubble");
+    const miniDesk = document.getElementById("mini-desk");
+    const deskLabel = document.getElementById("desk-label");
+    const deskSlot = document.getElementById("desk-slot");
+    const dominoTray = document.getElementById("domino-tray");
+    const hintText = document.getElementById("hint-text");
+    const feedbackEl = document.getElementById("feedback");
+    const gamePlusQuote = document.getElementById("game-plus-quote");
+
+    const resultMascot = document.getElementById("result-mascot");
+    const resultBubble = document.getElementById("result-bubble");
+    const nickPrompt = document.getElementById("nick-prompt");
+    const nickInput = document.getElementById("nick-input");
+    const btnSaveNick = document.getElementById("btn-save-nick");
+    const savedStatus = document.getElementById("saved-status");
+    const resultScoreboardWrap = document.getElementById("result-scoreboard-wrap");
+    const resultPlusQuote = document.getElementById("result-plus-quote");
+    const btnResultMenu = document.getElementById("btn-result-menu");
+    const btnRestart = document.getElementById("btn-restart");
+
+    const ballLeadMascot = document.getElementById("ball-lead-mascot");
+    const ballLeadBubble = document.getElementById("ball-lead-bubble");
+    const ballArena = document.getElementById("ball-arena");
+    const ballBannerTitle = document.getElementById("ball-banner-title");
+    const ballBannerSub = document.getElementById("ball-banner-sub");
+    const ballStatusNote = document.getElementById("ball-status-note");
+    const ballCrowd = document.getElementById("ball-crowd");
+    const ballNickPrompt = document.getElementById("ball-nick-prompt");
+    const ballNickInput = document.getElementById("ball-nick-input");
+    const btnBallSaveNick = document.getElementById("btn-ball-save-nick");
+    const ballSavedStatus = document.getElementById("ball-saved-status");
+    const ballScoreboardWrap = document.getElementById("ball-scoreboard-wrap");
+    const btnBallBack = document.getElementById("btn-ball-back");
+    const ballPlusQuote = document.getElementById("ball-plus-quote");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showScreen(screen) {
+      screenMenu.classList.add("hidden");
+      screenHelp.classList.add("hidden");
+      screenBoard.classList.add("hidden");
+      screenStart.classList.add("hidden");
+      screenGame.classList.add("hidden");
+      screenResult.classList.add("hidden");
+      screenBall.classList.add("hidden");
+      screen.classList.remove("hidden");
+    }
+
+    function renderPlusQuoteInto(container, q) {
+      const t = UI_TEXTS[lang];
+      container.innerHTML = `
+        <div class="matludek plus-size">${createMatludekPlusSVG()}</div>
+        <div class="plus-bubble">
+          <span class="plus-tag">${escapeHtml(t.plusName)}</span>
+          <div>${q[lang]}</div>
+          <span class="quote-author">— ${escapeHtml(q.author)}</span>
+        </div>
+      `;
+    }
+
+    function renderAllPlusQuotes() {
+      renderPlusQuoteInto(menuPlusQuote, currentQuote);
+      renderPlusQuoteInto(helpPlusQuote, currentQuote);
+      renderPlusQuoteInto(boardPlusQuote, currentQuote);
+      renderPlusQuoteInto(startPlusQuote, currentQuote);
+      renderPlusQuoteInto(gamePlusQuote, currentQuote);
+      renderPlusQuoteInto(resultPlusQuote, currentQuote);
+      renderPlusQuoteInto(ballPlusQuote, currentQuote);
+    }
+
+    function renderScoreboardInto(container, highlightId = null) {
+      const t = UI_TEXTS[lang];
+      const entries = sortScoreboard(loadScoreboard()).slice(0, 10);
+
+      let rowsHtml = "";
+      if (entries.length === 0) {
+        rowsHtml = `<div class="empty-board">${t.emptyBoard}</div>`;
+      } else {
+        const bodyRows = entries
+          .map((item, idx) => {
+            const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`;
+            const lvlName =
+              typeof item.levelTitle === "object"
+                ? `${item.levelId}. ${item.levelTitle[lang] || item.levelTitle.pl}`
+                : item.levelTitle || `${t.colLevel} ${item.levelId}`;
+            const starsStr = "★".repeat(item.stars || 0) + "☆".repeat(Math.max(0, 3 - (item.stars || 0)));
+            const secVal = typeof item.elapsedSec === "number" ? `${item.elapsedSec}s` : "—";
+            const isHi = highlightId && item.id === highlightId;
+            const bonusTag = item.ballBonusApplied ? ` <span style="color:#b45309;font-size:0.78rem;">🎈+${BONUS_BALL_POINTS}</span>` : "";
+            return `
+              <tr class="${isHi ? "highlight-row" : ""}">
+                <td><span class="rank-pill">${medal}</span></td>
+                <td>${escapeHtml(item.nick)}${bonusTag}</td>
+                <td>${escapeHtml(lvlName)}</td>
+                <td><span class="pts-badge">${item.points}</span></td>
+                <td><span class="time-badge">${escapeHtml(secVal)}</span></td>
+                <td style="color:#eab308; letter-spacing:1px;">${starsStr}</td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        rowsHtml = `
+          <table class="score-table">
+            <thead>
+              <tr>
+                <th>${t.colRank}</th>
+                <th>${t.colPlayer}</th>
+                <th>${t.colLevel}</th>
+                <th>${t.colPoints}</th>
+                <th>${t.colTime}</th>
+                <th>${t.colStars}</th>
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="scoreboard-section">
+          <div class="scoreboard-header">
+            <span class="scoreboard-title">${t.boardTitle}</span>
+            ${
+              entries.length > 0
+                ? `<button type="button" class="small-btn clear-board-btn">${t.clearBoardBtn}</button>`
+                : ""
+            }
+          </div>
+          ${rowsHtml}
+        </div>
+      `;
+
+      const clearBtn = container.querySelector(".clear-board-btn");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          saveScoreboard([]);
+          lastEntryId = null;
+          ballActiveState = { active: false, nick: "", reasons: [], points: 0, elapsedSec: null };
+          applyBallDimmingState();
+          renderAllScoreboards();
+          if (!screenBall.classList.contains("hidden")) {
+            renderBallScreen();
+          }
+        });
+      }
+    }
+
+    function renderAllScoreboards() {
+      renderScoreboardInto(menuScoreboardWrap, lastEntryId);
+      renderScoreboardInto(boardPageWrap, lastEntryId);
+      renderScoreboardInto(resultScoreboardWrap, lastEntryId);
+      renderScoreboardInto(ballScoreboardWrap, lastEntryId);
+    }
+
+    function applyBallDimmingState() {
+      const shouldDim = ballActiveState.active;
+      levelsGrid.classList.toggle("dimmed-by-ball", shouldDim);
+      menuScoreboardWrap.classList.toggle("dimmed-by-ball", shouldDim);
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function stopTimers() {
+      clearInterval(timerInterval);
+      clearTimeout(finishTimeout);
+      timerInterval = null;
+      finishTimeout = null;
+    }
+
+    function openBoardView() {
+      const screens = [
+        [screenMenu, "menu"],
+        [screenStart, "start"],
+        [screenGame, "game"],
+        [screenResult, "result"],
+        [screenBall, "ball"]
+      ];
+      for (const [el, name] of screens) {
+        if (!el.classList.contains("hidden")) {
+          previousScreenBeforeBoard = name;
+          break;
+        }
+      }
+      const t = UI_TEXTS[lang];
+      boardMascot.innerHTML = createAbacusMatludekSVG();
+      boardBubble.textContent = t.boardBubble;
+      btnBoardBack.textContent = t.boardBackBtn;
+      renderAllScoreboards();
+      renderAllPlusQuotes();
+      showScreen(screenBoard);
+    }
+
+    function openHelpView() {
+      const screens = [
+        [screenMenu, "menu"],
+        [screenStart, "start"],
+        [screenGame, "game"],
+        [screenResult, "result"],
+        [screenBall, "ball"]
+      ];
+      for (const [el, name] of screens) {
+        if (!el.classList.contains("hidden")) {
+          previousScreenBeforeBoard = name;
+          break;
+        }
+      }
+      const t = UI_TEXTS[lang];
+      helpMascot.innerHTML = createHelpMatludekSVG();
+      helpBubble.textContent = t.helpBubble;
+      btnHelpBack.textContent = t.helpBackBtn;
+      helpCardsEl.innerHTML = t.helpCards
+        .map(
+          (item) => `
+            <div class="help-item">
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.desc)}</p>
+            </div>
+          `
+        )
+        .join("");
+      renderAllPlusQuotes();
+      showScreen(screenHelp);
+    }
+
+    function closeBoardView() {
+      if (previousScreenBeforeBoard === "start") {
+        showScreen(screenStart);
+      } else if (previousScreenBeforeBoard === "game") {
+        showScreen(screenGame);
+      } else if (previousScreenBeforeBoard === "result") {
+        showScreen(screenResult);
+      } else if (previousScreenBeforeBoard === "ball") {
+        renderBallScreen();
+        showScreen(screenBall);
+      } else {
+        renderMenu();
+        showScreen(screenMenu);
+      }
+    }
+
+    function exitToMenu() {
+      stopTimers();
+      timeUpTriggered = false;
+      currentQuote = pickRandom(QUOTES);
+      renderMenu();
+      showScreen(screenMenu);
+    }
+
+    function renderIntroSumAnimation() {
+      const t = UI_TEXTS[lang];
+      const { a, b, sum } = currentIntroTriplet;
+      introStageCaption.textContent = t.introStageCaption(a, b, sum);
+      btnReplaySum.textContent = t.replaySumBtn;
+
+      introActorsRow.innerHTML = "";
+      void introActorsRow.offsetWidth;
+      introActorsRow.innerHTML = `
+        <div class="intro-actor actor-left">${createMatludekSVG(String(a), "happy", "#3b82f6", true)}</div>
+        <div class="intro-plus-sign">+</div>
+        <div class="intro-actor actor-right">${createMatludekSVG(String(b), "happy", "#ec4899", true)}</div>
+        <div class="intro-plus-sign">=</div>
+        <div class="intro-actor actor-sum">${createMatludekSVG(String(sum), "happy", "#10b981", true)}</div>
+      `;
+    }
+
+    function renderMenu() {
+      const t = UI_TEXTS[lang];
+      const progress = loadProgress();
+      setMascot(menuMascot, "=", "happy", "#2563eb", "", true);
+
+      let bubbleText = t.menuBubble;
+      if (ballActiveState.active && ballActiveState.nick) {
+        bubbleText += ` ${t.menuBallDimmedNotice(ballActiveState.nick)}`;
+      }
+      menuBubble.textContent = bubbleText;
+      levelsGrid.innerHTML = "";
+
+      LEVELS.forEach((lvl, idx) => {
+        const stats = progress.levels[lvl.id];
+        const stars = stats ? stats.bestStars : 0;
+        const lvlColor = MASCOT_COLORS[idx % MASCOT_COLORS.length];
+        const card = document.createElement("div");
+        card.className = lvl.isBonusBall ? "level-card bonus-ball-card" : "level-card";
+        const badgeHtml = lvl.isBonusBall
+          ? `<span class="bonus-badge">🎈 ${t.ageLabel(lvl.age)}</span>`
+          : `<span class="level-age">${t.ageLabel(lvl.age)}</span>`;
+
+        card.innerHTML = `
+          <div class="matludek level-token-mascot">${createMatludekSVG(
+            lvl.isBonusBall ? "9★" : String(lvl.id),
+            stars >= 2 || lvl.isBonusBall ? "happy" : "normal",
+            lvl.isBonusBall ? "#f59e0b" : lvlColor,
+            Boolean(lvl.isBonusBall)
+          )}</div>
+          <div class="level-card-body">
+            <div class="level-top">
+              <span>${lvl.isBonusBall ? `🎈 ${lvl.id}. ${escapeHtml(lvl.title[lang])}` : escapeHtml(lvl.title[lang])}</span>
+              ${badgeHtml}
+            </div>
+            <div class="level-desc">${escapeHtml(lvl.desc[lang])}</div>
+            <div class="level-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          selectedLevel = lvl;
+          currentMascotDigit = lvl.isBonusBall ? "9" : String(lvl.id);
+          currentMascotColor = lvl.isBonusBall ? "#f59e0b" : lvlColor;
+          currentQuote = pickRandom(QUOTES);
+
+          if (lvl.isBonusBall) {
+            openBallLevel();
+            return;
+          }
+
+          const a = randInt(1, 5);
+          const b = randInt(1, 4);
+          currentIntroTriplet = { a, b, sum: a + b };
+          updateStartScreen();
+          showScreen(screenStart);
+        });
+        levelsGrid.appendChild(card);
+      });
+
+      applyBallDimmingState();
+      renderAllScoreboards();
+      renderAllPlusQuotes();
+    }
+
+    function updateStartScreen() {
+      const t = UI_TEXTS[lang];
+      setMascot(startMascot, currentMascotDigit, "happy", currentMascotColor, "", true);
+      startBubble.innerHTML = `
+        <div class="bubble-headline">${escapeHtml(selectedLevel.intro[lang])}</div>
+        <div class="bubble-sub">💪 ${escapeHtml(selectedLevel.motto[lang])}</div>
+      `;
+      if (selectedLevel.isBonusBall) {
+        introSumStage.classList.add("hidden");
+      } else {
+        introSumStage.classList.remove("hidden");
+        renderIntroSumAnimation();
+      }
+      startHeading.textContent = `${selectedLevel.id}. ${selectedLevel.title[lang]}`;
+      startDesc.textContent = `${selectedLevel.desc[lang]} (${t.ageLabel(selectedLevel.age)})`;
+      infoQuestions.textContent = t.infoQuestions(selectedLevel.questionCount);
+      infoTime.textContent = t.infoTime(selectedLevel.timeLimitSec);
+      infoPass.textContent = t.infoPass;
+      btnStart.textContent = selectedLevel.isBonusBall ? t.startBtn : t.startNormalBtn;
+      btnBackMenu.textContent = t.backBtn;
+      renderAllPlusQuotes();
+    }
+
+    function renderBallBalloonsAndCrowd() {
+      const existingBalloons = ballArena.querySelectorAll(".balloon");
+      existingBalloons.forEach((b) => b.remove());
+
+      const balloonColors = ["#ef4444", "#3b82f6", "#eab308", "#ec4899", "#10b981", "#a855f7", "#f97316", "#22d3ee"];
+      for (let i = 0; i < 14; i++) {
+        const b = document.createElement("div");
+        b.className = "balloon";
+        const leftPct = 4 + i * 7;
+        const color = balloonColors[i % balloonColors.length];
+        const dur = (4.8 + (i % 4) * 1.1).toFixed(1) + "s";
+        const delay = ((i % 6) * 0.65).toFixed(2) + "s";
+        const sway = (i % 2 === 0 ? 1 : -1) * (12 + (i % 3) * 6) + "px";
+        b.style.left = `${leftPct}%`;
+        b.style.background = color;
+        b.style.setProperty("--dur", dur);
+        b.style.setProperty("--delay", delay);
+        b.style.setProperty("--sway", sway);
+        ballArena.appendChild(b);
+      }
+
+      // Wiele Matludków świętujących razem na balu
+      const partyMatludki = [
+        { digit: "=", color: "#3b82f6" },
+        { digit: "1", color: "#ec4899" },
+        { digit: "2", color: "#10b981" },
+        { digit: "3", color: "#f59e0b" },
+        { digit: "5", color: "#8b5cf6" },
+        { digit: "8", color: "#06b6d4" },
+        { digit: "9", color: "#f43f5e" }
+      ];
+
+      ballCrowd.innerHTML = partyMatludki
+        .map(
+          (m) =>
+            `<div class="ball-dancer">${createMatludekSVG(m.digit, "happy", m.color, true)}</div>`
+        )
+        .join("");
+    }
+
+    function renderBallScreen() {
+      const t = UI_TEXTS[lang];
+      const board = loadScoreboard();
+      const eligibility = evaluateBallEligibility(board, null);
+
+      setMascot(ballLeadMascot, "9", "happy", "#f59e0b", "bounce", true);
+      ballLeadBubble.textContent = t.ballLeadBubble;
+      ballBannerTitle.textContent = t.ballBannerTitle;
+      ballBannerSub.textContent = t.ballBannerSub;
+      ballNickPrompt.textContent = t.ballNickPrompt;
+      ballNickInput.placeholder = t.nickPlaceholder;
+      btnBallSaveNick.textContent = t.saveNickBtn;
+      btnBallBack.textContent = t.ballBackBtn;
+
+      try {
+        if (!ballNickInput.value) {
+          ballNickInput.value = localStorage.getItem(LAST_NICK_KEY) || "";
+        }
+      } catch {}
+
+      if (ballActiveState.active && ballActiveState.nick) {
+        const reasons = ballActiveState.reasons.length > 0 ? ballActiveState.reasons : [t.reasonBallBonus];
+        ballStatusNote.textContent = t.ballActiveNote(ballActiveState.nick, reasons, ballActiveState.points);
+      } else if (eligibility.qualified && board.length > 0) {
+        const topEntry = sortScoreboard(board)[0];
+        const fastestItem = [...board]
+          .filter((e) => typeof e.elapsedSec === "number" && e.elapsedSec > 0)
+          .sort((a, b) => a.elapsedSec - b.elapsedSec)[0];
+        const parts = [];
+        if (topEntry) parts.push(`${t.reasonTopPoints} (${topEntry.nick}: ${topEntry.points} pkt)`);
+        if (fastestItem) parts.push(`${t.reasonFastestTime} (${fastestItem.nick}: ${fastestItem.elapsedSec}s)`);
+        ballStatusNote.textContent = t.ballActiveNote(topEntry.nick, parts, topEntry.points);
+      } else {
+        ballStatusNote.textContent = t.ballWaitingNote;
+      }
+
+      renderBallBalloonsAndCrowd();
+      applyBallDimmingState();
+      renderAllScoreboards();
+      renderAllPlusQuotes();
+    }
+
+    function openBallLevel() {
+      stopTimers();
+      const board = loadScoreboard();
+      const eligibility = evaluateBallEligibility(board, null);
+      if (eligibility.qualified && board.length > 0 && !ballActiveState.active) {
+        const topEntry = sortScoreboard(board)[0];
+        ballActiveState = {
+          active: true,
+          nick: topEntry.nick,
+          reasons: [UI_TEXTS[lang].reasonTopPoints],
+          points: topEntry.points,
+          elapsedSec: topEntry.elapsedSec
+        };
+      }
+      renderBallScreen();
+      showScreen(screenBall);
+    }
+
+    function updateStaticTexts() {
+      const t = UI_TEXTS[lang];
+      document.title = `${t.appTitle} – ${t.headerSubtitle}`;
+      appTitle.textContent = t.appTitle;
+      headerSubtitle.textContent = t.headerSubtitle;
+      abacusLabel.textContent = t.abacusLabel;
+      abacusMascotIcon.innerHTML = createAbacusMatludekSVG();
+      helpLabel.textContent = t.helpLabel;
+      helpMascotIcon.innerHTML = createHelpMatludekSVG();
+      exitLabel.textContent = t.exitLabel;
+      exitMascotIcon.innerHTML = createExitMatludekSVG();
+      helpMascot.innerHTML = createHelpMatludekSVG();
+      helpBubble.textContent = t.helpBubble;
+      btnHelpBack.textContent = t.helpBackBtn;
+      boardMascot.innerHTML = createAbacusMatludekSVG();
+      boardBubble.textContent = t.boardBubble;
+      btnBoardBack.textContent = t.boardBackBtn;
+      btnPl.classList.toggle("active", lang === "pl");
+      btnEn.classList.toggle("active", lang === "en");
+      deskLabel.textContent = t.deskLabel;
+      hintText.textContent = t.hintText;
+      btnResultMenu.textContent = t.backBtn;
+      btnRestart.textContent = t.restartBtn;
+      nickPrompt.textContent = t.nickPrompt;
+      nickInput.placeholder = t.nickPlaceholder;
+      btnSaveNick.textContent = t.saveNickBtn;
+
+      renderMenu();
+      updateStartScreen();
+
+      if (!screenGame.classList.contains("hidden") && currentRound) {
+        renderQuestion();
+      }
+      if (!screenResult.classList.contains("hidden") && lastResult) {
+        renderResult(lastResult, lastElapsed);
+      }
+      if (!screenHelp.classList.contains("hidden")) {
+        openHelpView();
+      }
+      if (!screenBall.classList.contains("hidden")) {
+        renderBallScreen();
+      }
+    }
+
+    function switchLang(newLang) {
+      lang = newLang;
+      localStorage.setItem("lang", newLang);
+      updateStaticTexts();
+    }
+
+    function startGame() {
+      if (selectedLevel.isBonusBall) {
+        openBallLevel();
+        return;
+      }
+
+      stopTimers();
+      currentRound = generateRound(selectedLevel);
+      currentIndex = 0;
+      answers = [];
+      startTime = Date.now();
+      lastResult = null;
+      lastEntryId = null;
+      timeUpTriggered = false;
+
+      timerEl.classList.remove("timer-urgent");
+      timerEl.textContent = `⏱ ${formatTime(selectedLevel.timeLimitSec)}`;
+      timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        const left = selectedLevel.timeLimitSec - elapsed;
+        timerEl.textContent = `⏱ ${formatTime(left)}`;
+        if (left <= 10) {
+          timerEl.classList.add("timer-urgent");
+        }
+        if (left <= 0 && !timeUpTriggered) {
+          handleTimeExpired();
+        }
+      }, 200);
+
+      showScreen(screenGame);
+      renderQuestion();
+    }
+
+    function handleTimeExpired() {
+      if (timeUpTriggered) return;
+      timeUpTriggered = true;
+      answeredCurrent = true;
+      clearInterval(timerInterval);
+      timerEl.textContent = "⏱ 00:00";
+      timerEl.classList.add("timer-urgent");
+
+      const t = UI_TEXTS[lang];
+      const q = currentRound.questions[currentIndex];
+
+      while (answers.length < currentRound.questions.length) {
+        answers.push(null);
+      }
+
+      const placeholder = document.getElementById("drop-placeholder");
+      const correctPlacedTile = createDominoEl("=", q.answer, "correct");
+      if (placeholder) {
+        placeholder.replaceWith(correctPlacedTile);
+      }
+
+      const trayTiles = dominoTray.querySelectorAll(".domino");
+      trayTiles.forEach((tile) => {
+        tile.draggable = false;
+        tile.classList.add("disabled");
+        const v = Number(tile.dataset.value);
+        if (v === q.answer) tile.classList.add("correct");
+      });
+
+      miniDesk.classList.add("wrong");
+      gameBubble.textContent = t.timeUpBubble;
+      feedbackEl.textContent = t.timeUpFeedback(q.answer);
+      feedbackEl.className = "feedback err";
+      setMascot(gameMascot, currentMascotDigit, "sad", currentMascotColor, "wobble", false);
+
+      finishTimeout = setTimeout(() => {
+        finishGame();
+      }, 2100);
+    }
+
+    function renderQuestion() {
+      const t = UI_TEXTS[lang];
+      const q = currentRound.questions[currentIndex];
+      const total = currentRound.questions.length;
+      answeredCurrent = false;
+
+      questionCounter.textContent = t.questionLabel(currentIndex + 1, total);
+      progressFill.style.width = `${(currentIndex / total) * 100}%`;
+      setMascot(gameMascot, currentMascotDigit, "think", currentMascotColor, "", false);
+      gameBubble.textContent = q.prompt[lang];
+
+      miniDesk.className = "desk";
+      deskSlot.innerHTML = "";
+      deskSlot.appendChild(createDominoEl(q.left, q.right, "question-domino"));
+
+      const eq = document.createElement("span");
+      eq.className = "op-badge";
+      eq.textContent = "=";
+      deskSlot.appendChild(eq);
+
+      const placeholder = document.createElement("div");
+      placeholder.id = "drop-placeholder";
+      placeholder.className = "placeholder-slot";
+      placeholder.textContent = t.dropHere;
+      deskSlot.appendChild(placeholder);
+
+      dominoTray.innerHTML = "";
+      q.options.forEach((opt) => {
+        const tile = createDominoEl(opt.left, opt.right);
+        tile.draggable = true;
+        tile.dataset.value = opt.value;
+
+        tile.addEventListener("dragstart", (e) => {
+          if (answeredCurrent || timeUpTriggered) {
+            e.preventDefault();
+            return;
+          }
+          draggedValue = opt.value;
+          e.dataTransfer.setData("text/plain", String(opt.value));
+        });
+
+        tile.addEventListener("click", () => {
+          if (answeredCurrent || timeUpTriggered) return;
+          submitDominoAnswer(opt.value);
+        });
+
+        dominoTray.appendChild(tile);
+      });
+
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      renderAllPlusQuotes();
+    }
+
+    miniDesk.addEventListener("dragover", (e) => {
+      if (answeredCurrent || timeUpTriggered) return;
+      e.preventDefault();
+      miniDesk.classList.add("drag-over");
+    });
+
+    miniDesk.addEventListener("dragleave", () => {
+      miniDesk.classList.remove("drag-over");
+    });
+
+    miniDesk.addEventListener("drop", (e) => {
+      e.preventDefault();
+      miniDesk.classList.remove("drag-over");
+      if (answeredCurrent || timeUpTriggered) return;
+      const raw = e.dataTransfer.getData("text/plain");
+      const val = raw !== "" ? Number(raw) : draggedValue;
+      if (val !== null && !Number.isNaN(val)) {
+        submitDominoAnswer(val);
+      }
+    });
+
+    function submitDominoAnswer(selectedValue) {
+      if (answeredCurrent || timeUpTriggered) return;
+      answeredCurrent = true;
+
+      const t = UI_TEXTS[lang];
+      const q = currentRound.questions[currentIndex];
+      const isCorrect = selectedValue === q.answer;
+      answers.push(selectedValue);
+
+      const placeholder = document.getElementById("drop-placeholder");
+      const placedTile = createDominoEl("=", selectedValue, isCorrect ? "correct" : "wrong");
+      if (placeholder) {
+        placeholder.replaceWith(placedTile);
+      }
+
+      const trayTiles = dominoTray.querySelectorAll(".domino");
+      trayTiles.forEach((tile) => {
+        tile.draggable = false;
+        tile.classList.add("disabled");
+        const v = Number(tile.dataset.value);
+        if (v === q.answer) tile.classList.add("correct");
+        else if (v === selectedValue && !isCorrect) tile.classList.add("wrong");
+      });
+
+      if (isCorrect) {
+        const msg = pickRandom(FEEDBACK_GOOD[lang]);
+        miniDesk.classList.add("correct");
+        feedbackEl.textContent = msg;
+        feedbackEl.classList.add("ok");
+        gameBubble.textContent = msg;
+        setMascot(gameMascot, currentMascotDigit, "happy", currentMascotColor, "bounce", true);
+      } else {
+        const msg = pickRandom(FEEDBACK_BAD[lang]);
+        miniDesk.classList.add("wrong");
+        feedbackEl.textContent = msg + t.correctAnsSuffix(q.answer);
+        feedbackEl.classList.add("err");
+        gameBubble.textContent = msg;
+        setMascot(gameMascot, currentMascotDigit, "sad", currentMascotColor, "wobble", false);
+      }
+
+      finishTimeout = setTimeout(() => {
+        if (timeUpTriggered) return;
+        currentIndex++;
+        if (currentIndex < currentRound.questions.length) {
+          renderQuestion();
+        } else {
+          finishGame();
+        }
+      }, 1350);
+    }
+
+    function finishGame() {
+      stopTimers();
+      const elapsedSec = Math.min(
+        selectedLevel.timeLimitSec,
+        Math.max(1, Math.round((Date.now() - startTime) / 1000))
+      );
+      const result = scoreRound(currentRound, answers, elapsedSec);
+
+      lastResult = result;
+      lastElapsed = elapsedSec;
+      lastEntryId = null;
+      currentQuote = pickRandom(QUOTES);
+      saveLevelResult(selectedLevel.id, result.stars, result.percent);
+
+      try {
+        const prevNick = localStorage.getItem(LAST_NICK_KEY) || "";
+        nickInput.value = prevNick;
+      } catch {
+        nickInput.value = "";
+      }
+      savedStatus.classList.add("hidden");
+
+      progressFill.style.width = "100%";
+      showScreen(screenResult);
+      renderResult(result, elapsedSec);
+      setTimeout(() => nickInput.focus(), 80);
+    }
+
+    function handleSaveNick() {
+      if (!lastResult) return;
+      const t = UI_TEXTS[lang];
+      const chosenNick = sanitizeNick(nickInput.value);
+      nickInput.value = chosenNick;
+      lastEntryId = addScoreEntry(chosenNick, lastResult, lastElapsed, selectedLevel);
+
+      const updatedBoard = loadScoreboard();
+      const savedItem = updatedBoard.find((x) => x.id === lastEntryId);
+      const finalPts = savedItem ? savedItem.points : lastResult.points;
+
+      if (savedItem && savedItem.ballBonusApplied) {
+        savedStatus.textContent = `${t.savedBadge(chosenNick, finalPts, lastElapsed)} • 🎈 +${BONUS_BALL_POINTS} pkt Bal Matludków!`;
+      } else {
+        savedStatus.textContent = t.savedBadge(chosenNick, finalPts, lastElapsed);
+      }
+      savedStatus.classList.remove("hidden");
+      applyBallDimmingState();
+      renderAllScoreboards();
+    }
+
+    function handleBallSaveNick() {
+      const t = UI_TEXTS[lang];
+      const chosenNick = sanitizeNick(ballNickInput.value);
+      ballNickInput.value = chosenNick;
+      const updatedItem = awardBallBonusToNick(chosenNick);
+
+      ballSavedStatus.textContent = t.ballSavedBadge(updatedItem.nick, updatedItem.points);
+      ballSavedStatus.classList.remove("hidden");
+      renderBallScreen();
+    }
+
+    function renderResult(result, elapsedSec) {
+      const t = UI_TEXTS[lang];
+      const headline = result.passed ? t.resultPassed : t.resultRetry;
+      const starsStr = "★".repeat(result.stars) + "☆".repeat(3 - result.stars);
+      const statsStr = t.resultStats(
+        result.correct,
+        result.total,
+        result.percent,
+        elapsedSec,
+        result.points
+      );
+      const subNote = timeUpTriggered
+        ? t.timeUpBubble
+        : result.passed
+        ? t.resultWinNickHint
+        : t.resultRetryNickHint;
+
+      resultBubble.innerHTML = `
+        <div class="bubble-headline">${escapeHtml(headline)}</div>
+        <div class="bubble-stars">${starsStr}</div>
+        <div class="bubble-stats">${escapeHtml(statsStr)}</div>
+        <div class="bubble-sub">${escapeHtml(subNote)}</div>
+      `;
+
+      nickPrompt.textContent = t.nickPrompt;
+      nickInput.placeholder = t.nickPlaceholder;
+      btnSaveNick.textContent = t.saveNickBtn;
+
+      if (lastEntryId) {
+        const currentNick = sanitizeNick(nickInput.value);
+        savedStatus.textContent = t.savedBadge(currentNick, result.points, elapsedSec);
+        savedStatus.classList.remove("hidden");
+      }
+
+      setMascot(
+        resultMascot,
+        currentMascotDigit,
+        result.passed ? "happy" : "sad",
+        currentMascotColor,
+        result.passed ? "bounce" : "wobble",
+        result.passed
+      );
+      renderAllScoreboards();
+      renderAllPlusQuotes();
+    }
+
+    btnReplaySum.addEventListener("click", () => {
+      const a = randInt(1, 5);
+      const b = randInt(1, 4);
+      currentIntroTriplet = { a, b, sum: a + b };
+      renderIntroSumAnimation();
+    });
+
+    btnSaveNick.addEventListener("click", handleSaveNick);
+    nickInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleSaveNick();
+      }
+    });
+
+    btnBallSaveNick.addEventListener("click", handleBallSaveNick);
+    ballNickInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleBallSaveNick();
+      }
+    });
+
+    btnBallBack.addEventListener("click", exitToMenu);
+    btnAbacusMatludek.addEventListener("click", openBoardView);
+    btnHelpMatludek.addEventListener("click", openHelpView);
+    btnHelpBack.addEventListener("click", closeBoardView);
+    btnBoardBack.addEventListener("click", closeBoardView);
+    btnExitMatludek.addEventListener("click", exitToMenu);
+    btnPl.addEventListener("click", () => switchLang("pl"));
+    btnEn.addEventListener("click", () => switchLang("en"));
+    appTitle.addEventListener("click", exitToMenu);
+    btnBackMenu.addEventListener("click", exitToMenu);
+    btnResultMenu.addEventListener("click", exitToMenu);
+    btnStart.addEventListener("click", startGame);
+    btnRestart.addEventListener("click", startGame);
+
+    updateStaticTexts();
+    showScreen(screenMenu);
+  </script>
+</body>
+</html>
