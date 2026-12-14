@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ASCII Night Drift</title>
+<style>
+html,body{margin:0;height:100%;background:#04060a;overflow:hidden;font-family:"Courier New",Consolas,monospace;color:#9fffb0;user-select:none;-webkit-user-select:none;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.crt{position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.25) 3px,rgba(0,0,0,0) 4px)}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:51;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.75) 100%)}
+#hud{position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:14px;padding:0 12px;background:rgba(4,8,12,.85);border-bottom:1px solid #1d3a28;z-index:20;font-size:13px;white-space:nowrap;overflow-x:auto}
+#hud b{color:#6dff9a}
+#hudR{margin-left:auto;display:flex;gap:6px}
+button{font-family:inherit;background:#06140c;color:#9fffb0;border:1px solid #2e6b45;padding:5px 9px;cursor:pointer;font-size:12px}
+button:hover{background:#0c2a18}
+.hidden{display:none!important}
+#banner{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:20;text-align:center;font-size:14px;min-width:280px;pointer-events:none}
+#bar{height:8px;background:#0a1a12;border:1px solid #2e6b45;margin-top:4px}
+#barFill{height:100%;width:0;background:#ffd34d}
+#big{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:44px;color:#ffd34d;z-index:20;pointer-events:none;text-shadow:0 0 12px #ffb300}
+#standings{position:fixed;left:10px;bottom:10px;z-index:20;background:rgba(4,8,12,.7);border:1px solid #1d3a28;padding:6px 8px;font-size:12px;line-height:1.5;white-space:pre;pointer-events:none}
+#mini{position:fixed;right:10px;bottom:10px;z-index:20;background:rgba(4,8,12,.7);border:1px solid #1d3a28;font-size:10px;line-height:1.05;padding:4px;margin:0;white-space:pre;color:#6fbf8a;pointer-events:none}
+#touch{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;justify-content:space-between;padding:10px;gap:8px;pointer-events:none}
+#touch .grp{display:flex;gap:8px;pointer-events:auto}
+#touch button{width:70px;height:60px;font-size:16px;background:rgba(6,20,12,.75)}
+.overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,6,10,.65)}
+.panel{border:1px solid #2e6b45;background:rgba(4,10,8,.93);padding:18px 22px;max-width:560px;width:90%;text-align:center;box-shadow:0 0 30px rgba(60,255,140,.1)}
+.panel h1{font-size:22px;margin:0 0 8px;color:#6dff9a;letter-spacing:2px}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+td,th{border-bottom:1px solid #1d3a28;padding:4px 6px;text-align:left}
+#garage{position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(4,10,8,.96);border-top:1px solid #2e6b45;padding:10px 14px;max-height:54vh;overflow:auto;font-size:12px}
+#garage .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+#garage .sw{width:22px;height:22px;border:1px solid #000;cursor:pointer}
+#garage .sel{outline:2px solid #ffd34d}
+#garage input,#garage select{background:#04100a;color:#9fffb0;border:1px solid #2e6b45;padding:4px 6px;font-family:inherit}
+#garage input{width:120px}
+#garArt{margin:6px 0;padding:8px;background:#020604;border:1px solid #1d3a28;white-space:pre;line-height:1.15;font-size:12px;overflow-x:auto}
+@media (pointer:coarse){#standings{display:none}#mini{display:none}#touch{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="crt"></div><div class="vig"></div>
+
+<div id="hud">
+  <span>POS <b id="hPos">-/4</b></span>
+  <span>LAP <b id="hLap">1/3</b></span>
+  <span>SCORE <b id="hScore">0</b></span>
+  <span>BEST <b id="hBest">0</b></span>
+  <span>DRIFT <b id="hDrift">x1.0</b></span>
+  <span>SPEED <b id="hSpeed">0</b> km/h</span>
+  <div id="hudR">
+    <button id="bGarage">GARAGE [G]</button>
+    <button id="bTrack">TRACK: FOREST [T]</button>
+    <button id="bSfx">SFX: ON [M]</button>
+    <button id="bReset">RESET [R]</button>
+  </div>
+</div>
+<div id="banner"><div id="bText"></div><div id="bar"><div id="barFill"></div></div></div>
+<div id="big"></div>
+<pre id="standings" class="hidden"></pre>
+<pre id="mini" class="hidden"></pre>
+<div id="touch">
+  <div class="grp"><button data-k="left">&lt;</button><button data-k="right">&gt;</button><button data-k="hb">DRIFT</button></div>
+  <div class="grp"><button data-k="brake">B</button><button data-k="gas">GAS</button></div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1>ASCII NIGHT DRIFT</h1>
+    <p id="mTrack"></p>
+    <p>WASD / strzałki: jazda &middot; Spacja: drift &middot; 3 okrążenia &middot; Team GHOST kontra APEX, VIPER, SOLAR</p>
+    <div class="btns">
+      <button id="bStart">START WYŚCIGU [ENTER]</button>
+      <button id="bMenuGarage">GARAŻ [G]</button>
+    </div>
+  </div>
+</div>
+
+<div id="finish" class="overlay hidden">
+  <div class="panel">
+    <h1 id="fTitle">FINISH</h1>
+    <table id="fTable"></table>
+    <p id="fScore"></p>
+    <div class="btns">
+      <button id="bRetry">REVANCHE [R]</button>
+      <button id="bFGarage">GARAŻ [G]</button>
+      <button id="bFMenu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<div id="garage" class="hidden"></div>
+
+<script>
+// ===== CZĘŚĆ 1: stałe, tory, fizyka, AI, punktacja =====
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0, TILE = 14;
+const WORLD = 200, N = 300, HW = 6, CAR_R = 1;
+
+const TRACKS = [
+  {id:'forest', name:'NIGHT FOREST', short:'FOREST', R:52, h:[[0.15,2,0.3],[0.08,3,1.1]],
+   road:'#4a525c', curbA:'#3ddc6a', curbB:'#dfe9e2', deco:['T','Y','%'], decoCol:'#2fbf5a', terr:'"', terrCol:'#1d4a28'},
+  {id:'neon', name:'NEON CIRCUIT', short:'NEON', R:50, h:[[0.22,3,0],[0.1,5,0.7]],
+   road:'#3a3f58', curbA:'#22e6ff', curbB:'#ff3cd2', deco:['|','!'], decoCol:'#ff3cd2', terr:'.', terrCol:'#1b1d2e'},
+  {id:'mountain', name:'MOUNTAIN PASS', short:'PASS', R:56, h:[[0.2,1,0.5],[0.1,4,2]],
+   road:'#5a5550', curbA:'#ffb347', curbB:'#7d8a99', deco:['^','%'], decoCol:'#8c8f96', terr:'.', terrCol:'#3b3328'},
+  {id:'harbor', name:'HARBOR DOCKS', short:'DOCKS', R:50, h:[[0.18,2,1.8],[0.12,3,0.2]],
+   road:'#383d48', curbA:'#ff4d4d', curbB:'#3d7bff', deco:['#','='], decoCol:'#7aa0c8', terr:'~', terrCol:'#16345c'}
+];
+
+const MODELS = {
+  COUPE:{n:'DRIFT COUPE', spd:0.95, acc:1.0,  drf:1.35, bars:[3,4,5]},
+  MUSCLE:{n:'MUSCLE V8',  spd:1.1,  acc:1.1,  drf:0.9,  bars:[5,5,2]},
+  RALLY:{n:'RALLY HATCH', spd:0.9,  acc:1.05, drf:1.2,  bars:[3,4,4]},
+  GT:{n:'HYPER GT',      spd:1.2,  acc:0.85, drf:0.95, bars:[5,3,3]}
+};
+const TEAMS = [
+  {n:'APEX',  model:'MUSCLE', body:'#ff7a1a', stripe:'#111111', num:'11', lane:-2.2, aggr:0.92},
+  {n:'VIPER', model:'GT',     body:'#9b5cff', stripe:'#eeeeee', num:'23', lane: 2.4, aggr:1.0},
+  {n:'SOLAR', model:'RALLY',  body:'#ffe03a', stripe:'#222222', num:'42', lane: 0,   aggr:0.84}
+];
+const DEF_CFG = {model:'COUPE', body:'#c0392b', stripe:'#ffffff', rim:'#cfd8dc', accent:'#ffd34d', door:'GHOST', num:'07'};
+function loadCfg(){
+  try { return Object.assign({}, DEF_CFG, JSON.parse(localStorage.getItem('and_garage') || '{}')); }
+  catch(e){ return Object.assign({}, DEF_CFG); }
+}
+let cfg = loadCfg();
+function saveCfg(){ try{ localStorage.setItem('and_garage', JSON.stringify(cfg)); }catch(e){} }
+
+function buildTrack(d){
+  const M = 10, P = [];
+  for(let i = 0; i < M; i++){
+    const t = i / M * Math.PI * 2; let r = 1;
+    for(const [a,k,p] of d.h) r += a * Math.sin(k * t + p);
+    P.push([100 + Math.cos(t) * d.R * r, 100 + Math.sin(t) * d.R * r]);
+  }
+  const S = [], st = N / M;
+  for(let i = 0; i < M; i++){
+    const p0 = P[(i+M-1)%M], p1 = P[i], p2 = P[(i+1)%M], p3 = P[(i+2)%M];
+    for(let j = 0; j < st; j++){
+      const u = j / st, u2 = u*u, u3 = u2*u, pt = [0,0];
+      for(let c = 0; c < 2; c++)
+        pt[c] = 0.5*(2*p1[c] + (-p0[c]+p2[c])*u + (2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*u2 + (-p0[c]+3*p1[c]-3*p2[c]+p3[c])*u3);
+      S.push(pt);
+    }
+  }
+  const tgx = [], tgy = [], nx = [], ny = [], sl = [];
+  let L = 0;
+  for(let i = 0; i < N; i++){
+    const a = S[(i+N-1)%N], b = S[(i+1)%N];
+    let tx = b[0]-a[0], ty = b[1]-a[1];
+    const m = Math.hypot(tx,ty) || 1; tx /= m; ty /= m;
+    tgx.push(tx); tgy.push(ty); nx.push(-ty); ny.push(tx);
+    sl.push(L);
+    L += Math.hypot(S[(i+1)%N][0]-S[i][0], S[(i+1)%N][1]-S[i][1]);
+  }
+  const idx = new Uint16Array(WORLD*WORLD), sd = new Float32Array(WORLD*WORLD);
+  for(let y = 0; y < WORLD; y++) for(let x = 0; x < WORLD; x++){
+    const px = x+0.5, py = y+0.5; let best = 1e9, bi = 0;
+    for(let i = 0; i < N; i++){
+      const dx = px-S[i][0], dy = py-S[i][1], q = dx*dx+dy*dy;
+      if(q < best){ best = q; bi = i; }
+    }
+    const dx = px-S[bi][0], dy = py-S[bi][1];
+    const k = y*WORLD+x;
+    idx[k] = bi;
+    sd[k] = ((dx*nx[bi]+dy*ny[bi]) >= 0 ? 1 : -1) * Math.sqrt(best);
+  }
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(const p of S){ minX=Math.min(minX,p[0]); maxX=Math.max(maxX,p[0]); minY=Math.min(minY,p[1]); maxY=Math.max(maxY,p[1]); }
+  return {d, S, tgx, tgy, nx, ny, sl, L, idx, sd, bb:[minX,maxX,minY,maxY]};
+}
+let TR = [], tIdx = 0, T = null;
+
+function locate(tr, x, y){
+  const cx = Math.min(WORLD-1, Math.max(0, x|0)), cy = Math.min(WORLD-1, Math.max(0, y|0));
+  const i = tr.idx[cy*WORLD+cx];
+  const off = (x-tr.S[i][0])*tr.nx[i] + (y-tr.S[i][1])*tr.ny[i];
+  return {i, off};
+}
+
+let state = 'menu', cars = [], P = null, raceT = 0, countdown = 3;
+let score = 0, pts = 0, mult = 1, grace = 0, comboOn = false;
+let popups = [], parts = [], skids = new Map();
+let cam = {x:100, y:100};
+const keys = {}, touchIn = {gas:0, brake:0, left:0, right:0, hb:0};
+
+function makeCar(team, grid, isP){
+  const gap = 7;
+  const si = ((N - Math.round((grid+1)*gap*N/T.L)) % N + N) % N;
+  const sp = T.S[si];
+  return {
+    x:sp[0], y:sp[1], h:Math.atan2(T.tgy[si], T.tgx[si]), vx:0, vy:0, steer:0,
+    dist:-(grid+1)*gap, idx:si, lapsSeen:-1, done:false, fT:0, isP,
+    name: isP ? 'Team GHOST' : 'Team '+team.n,
+    model: isP ? cfg.model : team.model,
+    body: isP ? cfg.body : team.body,
+    stripe: isP ? cfg.stripe : team.stripe,
+    rim: isP ? cfg.rim : '#bbbbbb',
+    accent: isP ? cfg.accent : '#ffffff',
+    num: isP ? cfg.num : team.num,
+    door: isP ? cfg.door : team.n,
+    aggr: isP ? 1 : team.aggr, lane: isP ? 0 : team.lane,
+    onT:true, sp:0, slip:0
+  };
+}
+
+function stepCar(c, inp, dt){
+  const m = MODELS[c.model];
+  let loc = locate(T, c.x, c.y);
+  c.onT = Math.abs(loc.off) <= HW+0.8;
+  const capK = c.onT ? 1 : 0.55;
+
+  c.steer += (inp.steer - c.steer) * Math.min(1, dt*8);
+  let fx = Math.cos(c.h), fy = Math.sin(c.h);
+  let vf = c.vx*fx + c.vy*fy;
+  const rate = 2.6 * (inp.hb ? m.drf : 1) * Math.min(1, Math.abs(vf)/6) * (vf >= 0 ? 1 : -1);
+  c.h += c.steer * rate * dt;
+
+  fx = Math.cos(c.h); fy = Math.sin(c.h);
+  const rx = -fy, ry = fx;
+  vf = c.vx*fx + c.vy*fy;
+  let vl = c.vx*rx + c.vy*ry;
+
+  const top = 17 * m.spd * capK;
+  if(inp.gas && vf < top) vf += 10 * m.acc * dt * (c.onT ? 1 : 0.6);
+  if(inp.brake) vf = vf > 0 ? Math.max(0, vf-18*dt) : Math.max(-5, vf-6*dt);
+  vf *= Math.exp(-0.12*dt);
+  if(inp.hb) vf *= Math.exp(-0.8*dt);
+  vl *= Math.exp(-(inp.hb ? 1.4 : (c.onT ? 7 : 3)) * dt);
+
+  c.vx = fx*vf + rx*vl; c.vy = fy*vf + ry*vl;
+  let nx = c.x + c.vx*dt, ny = c.y + c.vy*dt;
+  if(nx < 2 || ny < 2 || nx > WORLD-2 || ny > WORLD-2){
+    nx = Math.min(WORLD-2, Math.max(2, nx)); ny = Math.min(WORLD-2, Math.max(2, ny));
+    c.vx *= -0.3; c.vy *= -0.3;
+  }
+  c.x = nx; c.y = ny;
+
+  loc = locate(T, c.x, c.y);
+  c.onT = Math.abs(loc.off) <= HW+0.8;
+  let dd = T.sl[loc.i] - T.sl[c.idx];
+  if(dd < -T.L/2) dd += T.L;
+  if(dd >  T.L/2) dd -= T.L;
+  c.dist += dd; c.idx = loc.i;
+  c.sp = Math.hypot(c.vx, c.vy);
+  c.slip = Math.abs(-fy*c.vx + fx*c.vy);
+}
+
+function pInput(){
+  const k = keys;
+  return {
+    gas:  !!(k.ArrowUp || k.KeyW || touchIn.gas),
+    brake:!!(k.ArrowDown || k.KeyS || touchIn.brake),
+    steer:(k.ArrowRight || k.KeyD || touchIn.right ? 1 : 0) - (k.ArrowLeft || k.KeyA || touchIn.left ? 1 : 0),
+    hb:   !!(k.Space || touchIn.hb)
+  };
+}
+
+function aiInput(c){
+  const li = c.idx, look = Math.round(6 + c.sp*0.5), ti = (li+look) % N;
+  const tx = T.S[ti][0] + T.nx[ti]*c.lane, ty = T.S[ti][1] + T.ny[ti]*c.lane;
+  const want = Math.atan2(ty-c.y, tx-c.x);
+  const da = Math.atan2(Math.sin(want-c.h), Math.cos(want-c.h));
+  const ci = (li+10) % N;
+  const h1 = Math.atan2(T.tgy[li], T.tgx[li]), h2 = Math.atan2(T.tgy[ci], T.tgx[ci]);
+  const dh = Math.atan2(Math.sin(h2-h1), Math.cos(h2-h1));
+  const curve = Math.min(1, Math.abs(dh)*2.2);
+  const target = 17 * MODELS[c.model].spd * c.aggr * (1 - 0.35*curve);
+  return {
+    gas: c.sp < target, brake: c.sp > target+4,
+    steer: Math.max(-1, Math.min(1, da*2.2)), hb: false
+  };
+}
+
+function rankCars(){
+  return cars.slice().sort((a,b)=>{
+    if(a.done && b.done) return a.fT - b.fT;
+    if(a.done) return -1;
+    if(b.done) return 1;
+    return b.dist - a.dist;
+  });
+}
+
+function addSkid(c){
+  const k = (c.y|0)*WORLD + (c.x|0);
+  const ch = ['~','=','%'][Math.floor(Math.random()*3)];
+  skids.set(k, {ch});
+  if(skids.size > 3000) skids.delete(skids.keys().next().value);
+}
+function resetCombo(){ pts = 0; mult = 1; grace = 0; comboOn = false; }
+function bank(){
+  const add = Math.round(pts * mult);
+  score += add;
+  popup(P.x, P.y, '+DRIFT! '+add, '#ffd34d');
+  chime([784, 988, 1175]);
+  resetCombo();
+}
+function popup(x, y, text, col){ popups.push({x, y, text, col:col||'#9fffb0', t:0}); }
+
+function showOnly(view){
+  $('menu').classList.toggle('hidden', view !== 'menu');
+  $('finish').classList.toggle('hidden', view !== 'finish');
+  const inRace = view === 'race';
+  $('standings').classList.toggle('hidden', !inRace);
+  $('mini').classList.toggle('hidden', !inRace);
+}
+
+function finishRace(){
+  if(comboOn) bank();
+  const ranked = rankCars();
+  const pos = ranked.indexOf(P) + 1;
+  const bonus = [1000,600,300,100][pos-1] || 0;
+  score += bonus;
+  const key = 'and_best_' + T.d.id;
+  const best = Math.max(score, +(localStorage.getItem(key) || 0));
+  try{ localStorage.setItem(key, best); }catch(e){}
+  state = 'finish';
+  $('fTitle').textContent = pos === 1 ? 'ZWYCIĘSTWO!' : 'META: POZYCJA '+pos;
+  $('fTable').innerHTML = '<tr><th>POZ</th><th>NR</th><th>ZESPÓŁ</th><th>CZAS</th></tr>' +
+    ranked.map((c,i)=>`<tr><td>${i+1}</td><td>${c.num}</td><td>${c.name}</td><td>${c.done ? c.fT.toFixed(2)+' s' : '--'}</td></tr>`).join('');
+  $('fScore').textContent = `WYNIK ${score} · NAJLEPSZY ${best} · BONUS +${bonus}`;
+  showOnly('finish');
+  chime([523, 659, 784, 1047]);
+}
+
+function startRace(){
+  T = TR[tIdx];
+  cfg = loadCfg();
+  P = makeCar(null, 1, true);
+  cars = [P].concat(TEAMS.map((t,i)=>makeCar(t, [0,2,3][i], false)));
+  raceT = 0; countdown = 3; score = 0; resetCombo();
+  popups = []; parts = []; skids.clear();
+  cam = {x:P.x, y:P.y};
+  state = 'race';
+  showOnly('race');
+  popup(P.x, P.y, 'PRZYGOTUJ SIĘ', '#9fffb0');
+}
+
+function raceUpd(dt){
+  raceT += dt;
+  let locked = false;
+  if(countdown > 0){
+    countdown -= dt; locked = true;
+    if(countdown <= 0){ countdown = 0; popup(P.x, P.y, 'START!', '#ffd34d'); }
+  }
+  for(const c of cars){
+    let inp;
+    if(locked) inp = {gas:false, brake:false, steer:0, hb:false};
+    else if(c.done) inp = {gas:false, brake:true, steer:0, hb:false};
+    else inp = c.isP ? pInput() : aiInput(c);
+    stepCar(c, inp, dt);
+
+    const ld = Math.floor(c.dist / T.L);
+    if(ld > c.lapsSeen){
+      c.lapsSeen = ld;
+      if(c.isP && ld >= 1 && ld < 3){
+        score += 250;
+        popup(c.x, c.y, 'LAP '+(ld+1)+'/3', '#6dff9a');
+        chime([523, 659, 784]);
+      }
+    }
+    if(!c.done && c.dist >= 3*T.L){
+      c.done = true; c.fT = raceT;
+      if(c.isP){ finishRace(); return; }
+    }
+    if(c.slip > 4 && c.sp > 5){
+      addSkid(c);
+      if(Math.random() < 0.5) parts.push({x:c.x, y:c.y, vx:(Math.random()-0.5)*1.5, vy:(Math.random()-0.5)*1.5, t:0, life:0.8, k:'smoke'});
+    }
+  }
+
+  for(let i = 0; i < cars.length; i++) for(let j = i+1; j < cars.length; j++){
+    const a = cars[i], b = cars[j];
+    const dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy), mind = CAR_R*2;
+    if(d < mind && d > 0.001){
+      const nx = dx/d, ny = dy/d, ov = mind-d;
+      a.x -= nx*ov/2; a.y -= ny*ov/2; b.x += nx*ov/2; b.y += ny*ov/2;
+      const rv = (b.vx-a.vx)*nx + (b.vy-a.vy)*ny;
+      if(rv < 0){
+        a.vx += nx*rv*0.5; a.vy += ny*rv*0.5;
+        b.vx -= nx*rv*0.5; b.vy -= ny*rv*0.5;
+      }
+      if(-rv > 3){
+        thud();
+        for(let s = 0; s < 4; s++) parts.push({x:(a.x+b.x)/2, y:(a.y+b.y)/2, vx:(Math.random()-0.5)*6, vy:(Math.random()-0.5)*6, t:0, life:0.35, k:'spark'});
+      }
+    }
+  }
+
+  const drifting = countdown <= 0 && P.onT && P.sp > 8.5 && P.slip > 3.0 && !P.done;
+  if(drifting){
+    pts += P.slip * P.sp * 1.2 * dt;
+    grace = 0.85; comboOn = true;
+    mult = Math.min(5, 1 + 0.5*Math.floor(pts/250));
+  } else if(comboOn){
+    if(!P.onT){
+      popup(P.x, P.y, 'OFF TRACK!', '#ff5050');
+      resetCombo();
+    } else {
+      grace -= dt;
+      if(grace <= 0) bank();
+    }
+  }
+  if(state !== 'race') return;
+  audioUpd();
+}
+
+function update(dt){
+  if(state === 'race') raceUpd(dt);
+  for(const p of parts){ p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.96; p.vy *= 0.96; }
+  parts = parts.filter(p => p.t < p.life);
+  for(const p of popups) p.t += dt;
+  popups = popups.filter(p => p.t < 1.2);
+  if(P && state === 'race'){
+    const tx = P.x + P.vx*0.25, ty = P.y + P.vy*0.25;
+    const k = 1 - Math.exp(-5*dt);
+    cam.x += (tx-cam.x)*k; cam.y += (ty-cam.y)*k;
+  }
+}
+
+// ===== CZĘŚĆ 2: renderowanie, garaż, dźwięk, sterowanie, start =====
+const SW = {
+  body:  ['#c0392b','#1e88e5','#2ecc71','#8e44ad','#f1c40f','#ecf0f1','#2c3e50','#e67e22'],
+  stripe:['#ffffff','#111111','#ffd34d','#ff3b3b','#3bb0ff'],
+  rim:   ['#cfd8dc','#777777','#ffd700','#00e5ff'],
+  accent:['#ffd34d','#00e5ff','#ff3cd2','#7cff6b','#ffffff']
+};
+const ART = {
+  COUPE:  ["      _______      ", "  ___/ %%%%% \\___  ", " /###########==*  ", "(@)_______(@)    "],
+  MUSCLE: ["   _____________   ", "  /  %%%   %%%  \\_ ", "_|###############=*", "(@)_____(@)___(@)"],
+  RALLY:  ["     ________    ", "  __/ %%%%% |_|  ", "_/ #############=*", "(@)________(@)  "],
+  GT:     ["       ____      ", "   ___/ %%%% \\__  ", "_/###############*_", "(@)_________(@)   "]
+};
+const MC = 48, MR = 14;
+let isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
+let garT = 0, puffs = [], puffT = 0, hudT = 0;
+let AC = null, MG = null, eng = null, eF = null, eG = null, nG = null, sfxOn = true;
+
+function hash(x, y){
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function w2s(x, y){ return [W/2 + (x-cam.x)*TILE, H/2 + (y-cam.y)*TILE]; }
+function bestFor(i){ return +(localStorage.getItem('and_best_' + TR[i].d.id) || 0); }
+
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W*dpr; cv.height = H*dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  TILE = Math.max(10, Math.min(18, Math.round(H/58)));
+  isTouch = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
+}
+
+function light(x, y){
+  let L = 0;
+  for(const c of cars){
+    const dx = x-c.x, dy = y-c.y, d = Math.hypot(dx,dy), isP = c.isP;
+    const R = isP ? 22 : 11, cone = isP ? 0.6 : 0.4;
+    if(d < R){
+      const a = Math.atan2(dy,dx);
+      const da = Math.abs(Math.atan2(Math.sin(a-c.h), Math.cos(a-c.h)));
+      if(da < cone) L += (1-d/R) * (1-da/cone) * (isP ? 1.1 : 0.55);
+    }
+    if(d < 8) L += (1-d/8) * (isP ? 0.3 : 0.15);
+  }
+  return Math.min(1.2, L);
+}
+
+function drawWorld(){
+  const ox = W/2 - cam.x*TILE, oy = H/2 - cam.y*TILE;
+  const tx0 = Math.max(0, Math.floor(cam.x - W/2/TILE) - 1), tx1 = Math.min(WORLD-1, Math.ceil(cam.x + W/2/TILE) + 1);
+  const ty0 = Math.max(0, Math.floor(cam.y - H/2/TILE) - 1), ty1 = Math.min(WORLD-1, Math.ceil(cam.y + H/2/TILE) + 1);
+  ctx.font = `${TILE}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const D = T.d;
+  for(let ty = ty0; ty <= ty1; ty++) for(let tx = tx0; tx <= tx1; tx++){
+    const k = ty*WORLD + tx, d = T.sd[k], ad = Math.abs(d), i = T.idx[k];
+    let ch, col;
+    if(ad < HW){
+      if(i <= 1 || i >= N-2){ ch = ((tx+ty)&1) ? '+' : '#'; col = '#e8e8e8'; }
+      else if(ad < 0.5 && ((i>>2)&1)){ ch = '-'; col = '#e6e6aa'; }
+      else { ch = hash(tx,ty) < 0.06 ? ',' : '.'; col = D.road; }
+      const sk = skids.get(k);
+      if(sk){ ch = sk.ch; col = '#0a0a0a'; }
+    } else if(ad < HW+1){
+      ch = '#'; col = ((i>>1)&1) ? D.curbA : D.curbB;
+    } else {
+      const h = hash(tx,ty);
+      if(h < 0.12){ ch = D.deco[Math.floor(h/0.12*D.deco.length)]; col = D.decoCol; }
+      else { ch = D.terr; col = D.terrCol; }
+    }
+    const lt = light(tx+0.5, ty+0.5);
+    ctx.globalAlpha = Math.min(1, 0.05 + lt*0.95);
+    ctx.fillStyle = col;
+    ctx.fillText(ch, ox+(tx+0.5)*TILE, oy+(ty+0.5)*TILE);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawCar(c){
+  const [sx, sy] = w2s(c.x, c.y);
+  const L = TILE*2.2, Wd = TILE*1.2;
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(c.h);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-L/2+2, -Wd/2+3, L, Wd);
+  const wheels = [[-L*0.32,-Wd/2-0.5,0],[-L*0.32,Wd/2+0.5,0],[L*0.3,-Wd/2-0.5,c.steer*0.5],[L*0.3,Wd/2+0.5,c.steer*0.5]];
+  for(const [x,y,a] of wheels){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(a);
+    ctx.fillStyle = '#0c0c0c'; ctx.fillRect(-TILE*0.35, -TILE*0.16, TILE*0.7, TILE*0.32);
+    ctx.restore();
+  }
+  ctx.fillStyle = c.body;
+  ctx.fillRect(-L/2, -Wd/2, L, Wd);
+  ctx.fillStyle = c.stripe;
+  ctx.fillRect(-L/2, -Wd*0.14, L, Wd*0.28);
+  ctx.fillStyle = '#15222b';
+  ctx.fillRect(-L*0.18, -Wd*0.38, L*0.42, Wd*0.76);
+  ctx.fillStyle = '#ffef88';
+  ctx.fillRect(L/2-2, -Wd*0.38, 3, Wd*0.22);
+  ctx.fillRect(L/2-2,  Wd*0.16, 3, Wd*0.22);
+  ctx.fillStyle = '#ff2a2a';
+  ctx.fillRect(-L/2-1, -Wd*0.38, 3, Wd*0.22);
+  ctx.fillRect(-L/2-1,  Wd*0.16, 3, Wd*0.22);
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = `bold ${Math.max(10, Math.round(TILE*0.85))}px monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = c.isP ? c.accent : '#e2f1e8';
+  ctx.fillText(`[${c.num}] ${c.door}`, sx, sy - TILE*1.25);
+  ctx.restore();
+}
+
+function drawParts(){
+  ctx.font = `${Math.max(10, Math.round(TILE*0.9))}px monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const p of parts){
+    const [sx, sy] = w2s(p.x, p.y);
+    const a = Math.max(0, 1 - p.t/p.life);
+    ctx.globalAlpha = a;
+    if(p.k === 'smoke'){ ctx.fillStyle = '#cbd5e1'; ctx.fillText(p.t/p.life < 0.5 ? 'o' : '.', sx, sy); }
+    else { ctx.fillStyle = '#ffd34d'; ctx.fillText('*', sx, sy); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawPopups(){
+  ctx.font = `bold ${Math.max(12, Math.round(TILE*1.05))}px monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const p of popups){
+    const [sx, sy] = w2s(p.x, p.y - p.t*2.4);
+    ctx.globalAlpha = Math.max(0, 1 - p.t/1.2);
+    ctx.fillStyle = p.col;
+    ctx.fillText(p.text, sx, sy);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function hudUpd(){
+  if(!P || !T) return;
+  const ranked = rankCars();
+  const pos = ranked.indexOf(P) + 1;
+  const lap = Math.min(3, Math.max(1, Math.floor(P.dist / T.L) + 1));
+  $('hPos').textContent = state === 'race' ? `${pos}/4` : '-/4';
+  $('hLap').textContent = `${lap}/3`;
+  $('hScore').textContent = score;
+  $('hBest').textContent = bestFor(tIdx);
+  $('hDrift').textContent = `x${mult.toFixed(1)}`;
+  $('hSpeed').textContent = Math.round(P.sp * 11);
+  $('bTrack').textContent = `TRACK: ${T.d.short} [T]`;
+  $('mTrack').textContent = `Wybrany tor: ${T.d.name} · Rekord: ${bestFor(tIdx)}`;
+
+  if(comboOn){
+    $('bText').textContent = `DRIFT ${Math.round(pts)} x${mult.toFixed(1)} = +${Math.round(pts*mult)}`;
+    $('barFill').style.width = `${Math.min(100, (pts/1000)*100)}%`;
+  } else {
+    $('bText').textContent = '';
+    $('barFill').style.width = '0%';
+  }
+  $('big').textContent = (state === 'race' && countdown > 0) ? String(Math.ceil(countdown)) : '';
+
+  if(state === 'race' && !isTouch){
+    $('standings').textContent = ranked.map((c,i)=>`${i+1}. [${c.num}] ${c.name}`).join('\n');
+    drawMini();
+  }
+}
+
+function drawMini(){
+  if(!T) return;
+  const [x0,x1,y0,y1] = T.bb;
+  const grid = Array.from({length:MR}, ()=>Array(MC).fill(' '));
+  const mapPt = (wx, wy) => [
+    Math.min(MC-1, Math.max(0, Math.round((wx-x0)/Math.max(1,x1-x0)*(MC-1)))),
+    Math.min(MR-1, Math.max(0, Math.round((wy-y0)/Math.max(1,y1-y0)*(MR-1))))
+  ];
+  for(let i = 0; i < N; i++){
+    const [mx, my] = mapPt(T.S[i][0], T.S[i][1]);
+    grid[my][mx] = '.';
+  }
+  for(const c of cars){
+    const [mx, my] = mapPt(c.x, c.y);
+    grid[my][mx] = c.isP ? '@' : 'o';
+  }
+  $('mini').textContent = grid.map(r=>r.join('')).join('\n');
+}
+
+// Garaż
+function renderGarageArt(){
+  const el = $('garArt');
+  if(!el) return;
+  const lines = ART[cfg.model] || ART.COUPE;
+  const vib = Math.sin(garT*28)*0.6;
+  const doorTag = `${(cfg.door||'').slice(0,8)} #${(cfg.num||'00').slice(0,2)}`;
+  el.innerHTML = `<span style="color:${cfg.accent}">[${cfg.num}] ${cfg.name || cfg.door} · ${MODELS[cfg.model].n}</span> (drgania ${vib>=0?'+':''}${vib.toFixed(1)})\n` +
+    lines.map(ln => ln.replace(/#/g, `<span style="color:${cfg.body}">#</span>`).replace(/%/g, `<span style="color:${cfg.stripe}">%</span>`)).join('\n') +
+    `\n<span style="color:${cfg.rim}">DRZWI: ${doorTag}</span>  <span style="color:#7aa0c8">dymi z wydechu: ${puffs.map(p=>p.ch).join('')||'~'}</span>`;
+}
+
+function buildGarage(){
+  const g = $('garage');
+  const mOpts = Object.entries(MODELS).map(([k,v])=>`<option value="${k}" ${cfg.model===k?'selected':''}>${v.n} (SPD ${v.bars[0]} ACC ${v.bars[1]} DRF ${v.bars[2]})</option>`).join('');
+  const swHtml = (key) => SW[key].map(col=>`<span class="sw ${cfg[key]===col?'sel':''}" data-k="${key}" data-c="${col}" style="background:${col}"></span>`).join('');
+  g.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <b>GARAŻ TEAM GHOST</b>
+      <button id="bGarClose">ZAMKNIJ [G]</button>
+    </div>
+    <div id="garArt"></div>
+    <div class="row">
+      <label>Model: <select id="gModel">${mOpts}</select></label>
+      <label>Napis na drzwiach: <input id="gDoor" maxlength="10" value="${cfg.door}"></label>
+      <label>Numer: <input id="gNum" maxlength="3" style="width:52px" value="${cfg.num}"></label>
+    </div>
+    <div class="row"><span>Lakier:</span>${swHtml('body')}</div>
+    <div class="row"><span>Pas:</span>${swHtml('stripe')} <span>Felgi:</span>${swHtml('rim')} <span>Akcent:</span>${swHtml('accent')}</div>
+  `;
+  $('bGarClose').onclick = toggleGarage;
+  $('gModel').onchange = e => { cfg.model = e.target.value; saveCfg(); renderGarageArt(); };
+  $('gDoor').oninput = e => { cfg.door = e.target.value.toUpperCase(); saveCfg(); renderGarageArt(); };
+  $('gNum').oninput = e => { cfg.num = e.target.value.toUpperCase(); saveCfg(); renderGarageArt(); };
+  g.querySelectorAll('.sw').forEach(sw => {
+    sw.onclick = () => {
+      cfg[sw.dataset.k] = sw.dataset.c;
+      saveCfg();
+      buildGarage();
+      renderGarageArt();
+    };
+  });
+  renderGarageArt();
+}
+
+function toggleGarage(){
+  const g = $('garage');
+  const open = g.classList.contains('hidden');
+  g.classList.toggle('hidden', !open);
+  if(open){ buildGarage(); }
+  else if(P && state === 'race'){
+    P.model = cfg.model; P.body = cfg.body; P.stripe = cfg.stripe;
+    P.rim = cfg.rim; P.accent = cfg.accent; P.num = cfg.num; P.door = cfg.door;
+  }
+}
+
+// Dźwięk Web Audio
+function initAudio(){
+  if(AC) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!Ctx) return;
+  AC = new Ctx();
+  MG = AC.createGain(); MG.gain.value = sfxOn ? 0.16 : 0; MG.connect(AC.destination);
+
+  eng = AC.createOscillator(); eng.type = 'sawtooth'; eng.frequency.value = 55;
+  eF = AC.createBiquadFilter(); eF.type = 'lowpass'; eF.frequency.value = 240;
+  eG = AC.createGain(); eG.gain.value = 0.08;
+  eng.connect(eF); eF.connect(eG); eG.connect(MG); eng.start();
+
+  const buf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+  const data = buf.getChannelData(0);
+  for(let i = 0; i < data.length; i++) data[i] = Math.random()*2 - 1;
+  const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+  const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1200; nf.Q.value = 3;
+  nG = AC.createGain(); nG.gain.value = 0;
+  src.connect(nf); nf.connect(nG); nG.connect(MG); src.start();
+}
+
+function audioUpd(){
+  if(!AC || !P) return;
+  if(AC.state === 'suspended') AC.resume().catch(()=>{});
+  const now = AC.currentTime;
+  eng.frequency.setTargetAtTime(52 + P.sp*7.5 + (comboOn ? 18 : 0), now, 0.06);
+  eF.frequency.setTargetAtTime(220 + P.sp*45, now, 0.06);
+  const screech = (state === 'race' && countdown <= 0 && P.slip > 3.2 && P.sp > 7) ? Math.min(0.45, (P.slip-3)*0.12) : 0;
+  nG.gain.setTargetAtTime(screech, now, 0.05);
+}
+
+function chime(notes){
+  if(!sfxOn) return;
+  initAudio();
+  if(!AC) return;
+  notes.forEach((freq, idx) => {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle';
+    const t0 = AC.currentTime + idx*0.07;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.18, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0 + 0.2);
+  });
+}
+
+function thud(){
+  if(!sfxOn) return;
+  initAudio();
+  if(!AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'square';
+  const t0 = AC.currentTime;
+  o.frequency.setValueAtTime(110, t0);
+  o.frequency.exponentialRampToValueAtTime(36, t0 + 0.12);
+  g.gain.setValueAtTime(0.25, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t0); o.stop(t0 + 0.14);
+}
+
+function toggleSfx(){
+  sfxOn = !sfxOn;
+  initAudio();
+  if(MG && AC) MG.gain.setTargetAtTime(sfxOn ? 0.16 : 0, AC.currentTime, 0.04);
+  $('bSfx').textContent = `SFX: ${sfxOn ? 'ON' : 'OFF'} [M]`;
+}
+
+function cycleTrack(dir = 1){
+  tIdx = (tIdx + dir + TRACKS.length) % TRACKS.length;
+  T = TR[tIdx];
+  hudUpd();
+  if(state === 'race') startRace();
+}
+
+function render(){
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#04060a';
+  ctx.fillRect(0, 0, W, H);
+  if(T){
+    drawWorld();
+    for(const c of cars) if(!c.isP) drawCar(c);
+    if(P) drawCar(P);
+    drawParts();
+    drawPopups();
+  }
+}
+
+function loop(now){
+  const dt = Math.min(0.05, ((now - (loop._t || now)) / 1000) || 0.016);
+  loop._t = now;
+
+  update(dt);
+  render();
+
+  if(!$('garage').classList.contains('hidden')){
+    garT += dt;
+    puffT += dt;
+    if(puffT > 0.18){ puffT = 0; puffs.push({ch:Math.random()<0.5?'o':'.'}); if(puffs.length > 8) puffs.shift(); }
+    renderGarageArt();
+  }
+
+  hudT += dt;
+  if(hudT > 0.08){ hudT = 0; hudUpd(); }
+  requestAnimationFrame(loop);
+}
+
+// Sterowanie i przyciski
+window.addEventListener('resize', resize);
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  if(e.code === 'Enter' && state === 'menu'){ initAudio(); startRace(); }
+  else if(e.code === 'KeyG'){ toggleGarage(); }
+  else if(e.code === 'KeyT'){ cycleTrack(1); }
+  else if(e.code === 'KeyM'){ toggleSfx(); }
+  else if(e.code === 'KeyR' && (state === 'race' || state === 'finish')){ initAudio(); startRace(); }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.querySelectorAll('#touch button').forEach(btn => {
+  const k = btn.dataset.k;
+  const on = e => { e.preventDefault(); initAudio(); touchIn[k] = 1; };
+  const off = e => { e.preventDefault(); touchIn[k] = 0; };
+  btn.addEventListener('pointerdown', on);
+  btn.addEventListener('pointerup', off);
+  btn.addEventListener('pointercancel', off);
+  btn.addEventListener('pointerleave', off);
+});
+
+$('bStart').onclick = () => { initAudio(); startRace(); };
+$('bRetry').onclick = () => { initAudio(); startRace(); };
+$('bReset').onclick = () => { initAudio(); startRace(); };
+$('bGarage').onclick = toggleGarage;
+$('bMenuGarage').onclick = toggleGarage;
+$('bFGarage').onclick = toggleGarage;
+$('bTrack').onclick = () => cycleTrack(1);
+$('bSfx').onclick = toggleSfx;
+$('bFMenu').onclick = () => { state = 'menu'; showOnly('menu'); hudUpd(); };
+
+resize();
+TR = TRACKS.map(buildTrack);
+T = TR[tIdx];
+hudUpd();
+showOnly('menu');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
