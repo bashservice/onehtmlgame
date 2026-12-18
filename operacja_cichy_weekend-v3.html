@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operacja Cichy Weekend v3 — Gra o bezpieczeństwie</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --phone-bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --safe: #15803d;
+      --safe-bg: #f0fdf4;
+      --safe-border: #86efac;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fca5a5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --nask: #0f766e;
+      --nask-bg: #f0fdfa;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 12px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 580px;
+      background: var(--phone-bg);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      border: 4px solid #334155;
+    }
+
+    .hud {
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stat.money {
+      color: #86efac;
+    }
+
+    .progress-bar {
+      height: 5px;
+      background: #334155;
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.35s ease;
+    }
+
+    .screen {
+      padding: 24px 20px 28px;
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    .type-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+    }
+
+    .type-badge.setting {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .type-badge.attack {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .type-badge.leak {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    h1 {
+      font-size: 1.52rem;
+      line-height: 1.25;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 1.24rem;
+      line-height: 1.3;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .lead {
+      color: #475569;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .info-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+
+    .level-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+
+    .scenario-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin: 12px 0 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .scenario-box.attack-box {
+      border-color: #fca5a5;
+      background: #fffafa;
+    }
+
+    .scenario-box.leak-box {
+      border-color: #fcd34d;
+      background: #fffdf5;
+    }
+
+    .scenario-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .scenario-text {
+      font-size: 0.94rem;
+      color: #334155;
+      line-height: 1.5;
+    }
+
+    .triggers {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .triggers-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .trigger-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s, background 0.15s, box-shadow 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 14px 18px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-choice {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: #0f172a;
+      font-size: 0.94rem;
+      line-height: 1.4;
+    }
+
+    .btn-choice:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .btn-choice strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .btn-choice span {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .result-box {
+      border-radius: var(--radius);
+      padding: 18px;
+      margin: 14px 0 18px;
+      border: 2px solid transparent;
+    }
+
+    .result-box.safe {
+      background: var(--safe-bg);
+      border-color: var(--safe-border);
+    }
+
+    .result-box.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .result-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+
+    .result-box.safe .result-tag { color: var(--safe); }
+    .result-box.danger .result-tag { color: var(--danger); }
+
+    .result-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .result-desc {
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .impact-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+
+    .tip {
+      background: rgba(255, 255, 255, 0.9);
+      border-left: 3px solid var(--nask);
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      color: #1e293b;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .ending-card {
+      background: var(--card);
+      border: 2px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .ending-icon {
+      font-size: 2.5rem;
+      margin-bottom: 6px;
+    }
+
+    .final-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 6px;
+    }
+
+    .final-stat {
+      background: #f1f5f9;
+      padding: 10px 6px;
+      border-radius: 10px;
+    }
+
+    .final-stat .val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #0f172a;
+      display: block;
+    }
+
+    .final-stat .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .missed-list {
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .missed-list h3 {
+      font-size: 0.95rem;
+      color: var(--warn);
+      margin-bottom: 8px;
+    }
+
+    .missed-list ul {
+      padding-left: 18px;
+      font-size: 0.87rem;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .all-good {
+      background: var(--safe-bg);
+      border: 1px solid var(--safe-border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      color: #166534;
+      margin-bottom: 14px;
+    }
+
+    .nask-note {
+      background: var(--nask-bg);
+      border: 1px solid #99f6e4;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: #115e59;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .app { max-width: 100%; border: none; box-shadow: none; }
+      .hud, .progress-bar, .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hud">
+      <div class="hud-group">
+        <span class="stat money" id="hud-money">💰 1000 zł</span>
+        <span class="stat" id="hud-peace">❤️ 3/3</span>
+      </div>
+      <div class="hud-group">
+        <span class="stat" id="hud-step">Start</span>
+      </div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Ekran 1: Start -->
+    <section class="screen active" id="screen-start">
+      <span class="hero-badge">Wersja v3 • Ustawienia + NASK + Wycieki danych</span>
+      <h1>Twój Telefon, Twoje Zasady: Operacja Cichy Weekend</h1>
+      <p class="lead">
+        Rozbudowana wersja gry łączy <strong>ustawienia w aplikacjach</strong>, <strong>pułapki socjotechniczne (NASK)</strong> oraz <strong>ochronę przed wyciekami danych i kradzieżą tożsamości</strong> w Polsce.
+      </p>
+      <div class="info-card">
+        <ul>
+          <li>🔒 <strong>Ustawienia aplikacji:</strong> WhatsApp, Facebook, E-mail, Przeglądarka, Bank i BLIK</li>
+          <li>🎭 <strong>Pułapki socjotechniczne (NASK):</strong> „na wnuczka”, fałszywe e-maile/SMS-y, „pracownik banku” i zdalny pulpit</li>
+          <li>🛡️ <strong>Wycieki danych i tożsamość:</strong> zastrzeżenie PESEL (mObywatel, gov.pl, urząd gminy), Alerty/Raport BIK, bezpiecznedane.gov.pl i zastrzeganie dokumentów</li>
+          <li>💰 <strong>Stawka:</strong> 1000 zł na koncie i 3 gwiazdki Spokoju Ducha</li>
+        </ul>
+      </div>
+      <button type="button" class="btn-primary" onclick="startGame()">Rozpocznij weekend</button>
+    </section>
+
+    <!-- Ekran 2: Scenka decyzyjna -->
+    <section class="screen" id="screen-play">
+      <div class="level-meta">
+        <span id="play-level-name">Poziom 1</span>
+        <span id="play-time">Piątek, 18:30</span>
+      </div>
+      <span class="type-badge setting" id="play-type-badge">🔒 Ustawienie aplikacji</span>
+      <h2 id="play-app-title">WhatsApp</h2>
+      <div class="scenario-box" id="play-box">
+        <div class="scenario-title" id="play-title">Tytuł sytuacji</div>
+        <div class="scenario-text" id="play-text">Opis sytuacji...</div>
+        <div class="triggers" id="play-triggers" style="display:none;">
+          <span class="triggers-label">Manipulacja:</span>
+          <span id="play-triggers-list"></span>
+        </div>
+      </div>
+      <div class="choices">
+        <button type="button" class="btn-choice" onclick="choose(true)">
+          <strong id="safe-label">Bezpieczna opcja</strong>
+          <span id="safe-sub">Opis</span>
+        </button>
+        <button type="button" class="btn-choice" onclick="choose(false)">
+          <strong id="skip-label">Ryzykowna opcja</strong>
+          <span id="skip-sub">Opis</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Ekran 3: Konsekwencja -->
+    <section class="screen" id="screen-feedback">
+      <div class="level-meta">
+        <span id="fb-level-name">Poziom 1</span>
+        <span>Co się wydarzyło?</span>
+      </div>
+      <div class="result-box safe" id="fb-box">
+        <span class="result-tag" id="fb-tag">Zablokowano atak</span>
+        <div class="result-title" id="fb-title">Tytuł konsekwencji</div>
+        <div class="result-desc" id="fb-desc">Opis konsekwencji...</div>
+        <div class="impact-pills" id="fb-pills"></div>
+        <div class="tip" id="fb-tip">Wskazówka...</div>
+      </div>
+      <button type="button" class="btn-primary" id="btn-next" onclick="nextStep()">Dalej</button>
+    </section>
+
+    <!-- Ekran 4: Podsumowanie -->
+    <section class="screen" id="screen-end">
+      <div class="ending-card">
+        <div class="ending-icon" id="end-icon">🛡️</div>
+        <h2 id="end-title">Cyfrowa Twierdza</h2>
+        <p class="lead" id="end-desc" style="margin-bottom: 10px;"></p>
+        <div class="final-stats">
+          <div class="final-stat">
+            <span class="val" id="end-money">1000 zł</span>
+            <span class="lbl">Portfel</span>
+          </div>
+          <div class="final-stat">
+            <span class="val" id="end-peace">3/3</span>
+            <span class="lbl">Spokój</span>
+          </div>
+          <div class="final-stat">
+            <span class="val" id="end-score">0/20</span>
+            <span class="lbl">Dobre wybory</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="end-missed-wrap"></div>
+
+      <div class="nask-note">
+        <strong>Złota zasada weryfikacji (wg NASK i ochrony tożsamości):</strong> Gdy ktoś wywiera presję czasu, straszy utratą pieniędzy lub prosi o instalację programu — <strong>rozłącz się</strong> i oddzwoń na oficjalny numer. A przy wycieku danych: zastrzeż PESEL, sprawdź Alerty/Raport BIK i zastrzeż zagrożone dokumenty lub karty.
+      </div>
+
+      <div class="no-print">
+        <button type="button" class="btn-primary" onclick="window.print()">Drukuj raport / Zapisz PDF</button>
+        <button type="button" class="btn-secondary" onclick="startGame()">Zagraj jeszcze raz</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const steps = [
+      // === POZIOM 1: WhatsApp + Oszustwo "na wnuczka" ===
+      {
+        kind: "setting",
+        level: "Poziom 1 z 6 • WhatsApp",
+        app: "WhatsApp",
+        time: "Piątek, 18:30",
+        title: "Weryfikacja dwuetapowa (PIN)",
+        text: "Pakujesz torbę na weekend. Na telefonie wyświetla się przypomnienie, żeby ustawić dodatkowy 6-cyfrowy PIN do konta WhatsApp.",
+        safeLabel: "Włączam PIN weryfikacji dwuetapowej",
+        safeSub: "Ustawienia > Konto > Weryfikacja dwuetapowa (+ zapasowy e-mail)",
+        skipLabel: "Zrobię to po weekendzie",
+        skipSub: "Nie chce mi się teraz wymyślać kolejnego kodu",
+        safeResult: {
+          title: "Próba przejęcia numeru zatrzymana!",
+          desc: "W nocy ktoś próbuje zarejestrować Twój numer na swoim telefonie. Odbija się od ściany — nie zna Twojego PIN-u.",
+          tip: "Weryfikacja dwuetapowa działa jak druga kłódka na drzwiach — sam kod SMS nie wystarczy oszustowi."
+        },
+        skipResult: {
+          title: "Ktoś przejął Twój WhatsApp!",
+          desc: "W sobotę rano znajomy pyta: „Czemu wysłałeś mi prośbę o pożyczkę i dziwny link?”. Ktoś zarejestrował Twój numer na innym urządzeniu.",
+          tip: "Bez PIN-u do przejęcia konta wystarczy jednorazowy kod SMS.",
+          moneyDelta: 0,
+          peaceDelta: -1
+        },
+        checklist: "WhatsApp: Włącz weryfikację dwuetapową (PIN) i dodaj adres e-mail zapasowy."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 1 z 6 • WhatsApp",
+        app: "WhatsApp",
+        time: "Piątek, 19:00",
+        title: "Prywatność zdjęcia, statusu i grup",
+        text: "Twój WhatsApp pozwala każdemu obcemu zobaczyć Twoje zdjęcie profilowe i dodać Cię do dowolnej grupy.",
+        safeLabel: "Ograniczam widoczność do „Moje kontakty”",
+        safeSub: "Ustawienia > Prywatność (zdjęcie, status, grupy)",
+        skipLabel: "Zostawiam domyślne",
+        skipSub: "Niech będzie widoczne dla wszystkich",
+        safeResult: {
+          title: "Cisza i porządek na telefonie",
+          desc: "Żaden przypadkowy bot nie może wrzucić Cię do spamerskiej grupy.",
+          tip: "Ograniczenie dodawania do grup to najprostsza blokada przed fałszywymi grupami inwestycyjnymi."
+        },
+        skipResult: {
+          title: "Zasypały Cię grupy spamerskie",
+          desc: "W nocy ktoś dodaje Cię do grupy „Szybki Zysk z Krypto – 400 osób”. Telefon wibruje bez przerwy.",
+          tip: "Ustaw widoczność zdjęcia, statusu i grup wyłącznie na zapisane kontakty.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "WhatsApp: Ogranicz widoczność zdjęcia, statusu i dodawania do grup na „Moje kontakty”."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 1 z 6 • WhatsApp",
+        app: "WhatsApp",
+        time: "Piątek, 19:20",
+        title: "Połączenia z nieznanych numerów",
+        text: "W ustawieniach prywatności zauważasz opcję „Wyciszaj połączenia z nieznanych numerów”.",
+        safeLabel: "Włączam wyciszanie nieznanych połączeń",
+        safeSub: "Ustawienia > Prywatność > Połączenia",
+        skipLabel: "Nie włączam",
+        skipSub: "A co jeśli ktoś ważny zadzwoni?",
+        safeResult: {
+          title: "Niechciany telefon po cichu odrzucony",
+          desc: "Dziwny numer z zagranicy dzwoni wieczorem. Telefon nie dzwoni i trafia tylko do cichej historii.",
+          tip: "Ważne osoby z Twojego otoczenia masz już zapisane w kontaktach."
+        },
+        skipResult: {
+          title: "Stresujące połączenie od „konsultanta”",
+          desc: "Odbierasz połączenie i słyszysz nerwową historię o „pilnym włamaniu na konto”. Tracisz czas i nerwy.",
+          tip: "Wyciszanie połączeń z nieznanych numerów odcina Cię od większości telefonicznych prób naciągania na WhatsAppie.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "WhatsApp: Włącz wyciszanie połączeń z nieznanych numerów."
+      },
+      {
+        kind: "attack",
+        level: "Poziom 1 z 6 • Test socjotechniki (NASK)",
+        app: "Wiadomość na WhatsAppie",
+        time: "Piątek, 19:45",
+        title: "Oszustwo „na wnuczka / dziecko”",
+        text: "Dostajesz wiadomość z nieznanego numeru: „Cześć! Zgubiłem telefon, piszę z nowego numeru. Pilnie potrzebuję 300 zł na nowy sprzęt/opłatę, przelej proszę TERAZ, oddam w poniedziałek!”.",
+        triggers: ["Zdobywanie zaufania", "Manipulowanie emocjami", "Presja czasu"],
+        safeLabel: "Nie przelewam — dzwonię na stary, znany numer",
+        safeSub: "Weryfikuję tożsamość poza tą rozmową",
+        skipLabel: "Pomagam od razu i przelewam 300 zł",
+        skipSub: "Przecież to bliska osoba w potrzebie",
+        safeResult: {
+          title: "Oszust zdemaskowany!",
+          desc: "Dzwonisz na zapisany w telefonie numer bliskiej osoby. Okazuje się, że jej telefon ma się świetnie, a wiadomość wysłał oszust.",
+          tip: "Zawsze weryfikuj prośby o pieniądze innym kanałem — zadzwoń na znany Ci numer."
+        },
+        skipResult: {
+          title: "To był oszust! Tracisz 300 zł",
+          desc: "Bliska osoba wcale nie zgubiła telefonu. Przestępca wykorzystał presję czasu i chęć pomocy.",
+          tip: "Scenariusz „na zgubiony telefon / wnuczka” to jeden z najczęstszych przykładów socjotechniki z poradnika NASK.",
+          moneyDelta: -300,
+          peaceDelta: -1
+        },
+        checklist: "Socjotechnika (WhatsApp): Zawsze oddzwaniaj na znany numer, gdy ktoś z nowego prosi o pieniądze."
+      },
+
+      // === POZIOM 2: Facebook ===
+      {
+        kind: "setting",
+        level: "Poziom 2 z 6 • Facebook",
+        app: "Facebook",
+        time: "Piątek, 21:00",
+        title: "Uwierzytelnianie dwuskładnikowe (2FA) i alerty",
+        text: "Logujesz się na Facebooka samym hasłem — bez dodatkowego kodu i powiadomień o nowych urządzeniach.",
+        safeLabel: "Włączam 2FA i alerty o logowaniu",
+        safeSub: "Centrum kont > Hasło i zabezpieczenia",
+        skipLabel: "Samo hasło wystarczy",
+        skipSub: "Nikt nie zna mojego hasła",
+        safeResult: {
+          title: "Próba włamania zablokowana!",
+          desc: "Ktoś wpisał Twoje hasło z drugiego końca Polski, ale Facebook go zatrzymał, bo brakowało kodu z Twojego telefonu.",
+          tip: "2FA sprawia, że samo hasło jest dla oszusta bezużyteczne."
+        },
+        skipResult: {
+          title: "Utraciłeś dostęp do Facebooka!",
+          desc: "Oszust loguje się na Twoje konto, wylogowuje Cię i zmienia hasło. Przez weekend nie masz dostępu.",
+          tip: "Włącz 2FA i alerty o nierozpoznanych logowaniach.",
+          moneyDelta: 0,
+          peaceDelta: -1
+        },
+        checklist: "Facebook: Włącz uwierzytelnianie dwuskładnikowe (2FA) i alerty o logowaniu."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 2 z 6 • Facebook",
+        app: "Facebook",
+        time: "Piątek, 21:20",
+        title: "Zatwierdzanie oznaczeń i widoczność postów",
+        text: "Każdy może oznaczyć Cię w poście, a post od razu pojawia się na Twoim profilu. Twoje wpisy widzą też obcy.",
+        safeLabel: "Włączam zatwierdzanie oznaczeń",
+        safeSub: "Ustawienia > Profil i oznaczanie",
+        skipLabel: "Zostawiam domyślne",
+        skipSub: "To przecież nic groźnego",
+        safeResult: {
+          title: "Twoja tablica jest bezpieczna",
+          desc: "Reklama podejrzanego produktu trafia do poczekalni — znajomi jej nie widzą.",
+          tip: "Zatwierdzanie oznaczeń chroni Twój wizerunek przed spamem."
+        },
+        skipResult: {
+          title: "Wstyd na tablicy",
+          desc: "Przejęte konto znajomego oznacza Cię na reklamie „cudownego zarobku”. Widzi to rodzina i szef.",
+          tip: "Ogranicz widoczność postów do „Znajomych” i zatwierdzaj oznaczenia ręcznie.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Facebook: Włącz zatwierdzanie oznaczeń i ogranicz widoczność postów."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 2 z 6 • Facebook",
+        app: "Facebook",
+        time: "Piątek, 21:40",
+        title: "Stare aplikacje i gry podpięte do konta",
+        text: "Quiz „Jaką jesteś pizzą?” i stare sklepy wciąż mają dostęp do Twoich danych na Facebooku.",
+        safeLabel: "Usuwam nieużywane aplikacje",
+        safeSub: "Ustawienia > Aplikacje i witryny",
+        skipLabel: "Nie zaglądam tam",
+        skipSub: "One przecież już nie działają",
+        safeResult: {
+          title: "Porządek w uprawnieniach",
+          desc: "Odcinasz stare aplikacje od swoich danych.",
+          tip: "Raz na pół roku usuwaj nieużywane aplikacje połączone z kontem."
+        },
+        skipResult: {
+          title: "Wyciek przez stary quiz",
+          desc: "Z porzuconej aplikacji wycieka Twój e-mail i lista znajomych.",
+          tip: "Stare aplikacje często przestają być zabezpieczane przez twórców.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Facebook: Usuń nieużywane aplikacje i strony podpięte do konta."
+      },
+
+      // === POZIOM 3: Poczta e-mail + Phishing ===
+      {
+        kind: "setting",
+        level: "Poziom 3 z 6 • Poczta e-mail",
+        app: "Poczta e-mail (np. Gmail)",
+        time: "Sobota, 09:00",
+        title: "Weryfikacja dwuetapowa na poczcie",
+        text: "Poczta e-mail to najważniejsze konto, bo to na nią przychodzą linki do resetowania haseł do innych serwisów.",
+        safeLabel: "Włączam weryfikację dwuetapową",
+        safeSub: "Konto Google / Bezpieczeństwo i logowanie",
+        skipLabel: "Pominę to teraz",
+        skipSub: "Mam przecież trudne hasło",
+        safeResult: {
+          title: "Centrum dowodzenia jak sejf",
+          desc: "Nawet gdyby ktoś odgadł hasło, nie wejdzie na Twoją pocztę bez potwierdzenia na telefonie.",
+          tip: "Poczta e-mail to główny klucz do reszty Twoich kont — zawsze chroń ją 2FA."
+        },
+        skipResult: {
+          title: "KRYTYCZNY BŁĄD! Ktoś czyta Twoją pocztę",
+          desc: "Oszust loguje się na maila i zaczyna klikać „Nie pamiętam hasła” w innych serwisach.",
+          tip: "Utrata hasła do poczty bez 2FA uruchamia efekt domina.",
+          moneyDelta: 0,
+          peaceDelta: -1
+        },
+        checklist: "Poczta e-mail: Włącz weryfikację dwuetapową (2-Step Verification)."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 3 z 6 • Poczta e-mail",
+        app: "Poczta e-mail (np. Gmail)",
+        time: "Sobota, 09:15",
+        title: "Dane do odzyskiwania konta",
+        text: "W ustawieniach odzyskiwania wciąż widnieje Twój stary numer telefonu sprzed 5 lat.",
+        safeLabel: "Aktualizuję numer i zapasowy e-mail",
+        safeSub: "Upewniam się, że mam dostęp do obu metod",
+        skipLabel: "Zostawiam stary numer",
+        skipSub: "Nie planuję zapominać hasła",
+        safeResult: {
+          title: "Masz pewną drogę powrotną",
+          desc: "W razie problemów odzyskasz dostęp do poczty w 2 minuty.",
+          tip: "Zawsze aktualizuj numer odzyskiwania po zmianie karty SIM."
+        },
+        skipResult: {
+          title: "Odcięty od własnej skrzynki",
+          desc: "Kod ratunkowy leci na stary numer, do którego nie masz dostępu.",
+          tip: "Aktualne dane odzyskiwania to Twoje koło ratunkowe.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Poczta e-mail: Zaktualizuj numer telefonu i zapasowy adres e-mail do odzyskiwania."
+      },
+      {
+        kind: "attack",
+        level: "Poziom 3 z 6 • Test socjotechniki (NASK)",
+        app: "Podejrzany e-mail",
+        time: "Sobota, 09:30",
+        title: "„Nieautoryzowane logowanie” i załącznik",
+        text: "Przychodzi e-mail od „TWÓJ BANK”: „Wykryliśmy logowanie z zagranicy! NATYCHMIAST kliknij link poniżej lub otwórz załącznik Rejestr.rar”. Po sprawdzeniu nadawcy widzisz dziwny adres po znaku „@”.",
+        triggers: ["Manipulowanie emocjami", "Presja czasu", "Fałszywy nadawca"],
+        safeLabel: "Nie klikam — sprawdzam adres po „@” i usuwam",
+        safeSub: "Oszuści mogą wpisać dowolną nazwę w polu „Od”",
+        skipLabel: "Klikam link i otwieram załącznik",
+        skipSub: "Wolę szybko sprawdzić, co się dzieje",
+        safeResult: {
+          title: "Świetna czujność!",
+          desc: "Sprawdziłeś pełny adres po znaku „@” i nie dałeś się nabrać. Złośliwy załącznik nie trafił na Twój komputer.",
+          tip: "Wg poradnika NASK zawsze sprawdzaj pełny adres nadawcy po „@” oraz najeżdżaj na link (bez klikania), żeby podejrzeć prawdziwy adres."
+        },
+        skipResult: {
+          title: "Złośliwy załącznik i fałszywa strona!",
+          desc: "W załączniku było złośliwe oprogramowanie, a link prowadził do fałszywej strony logowania podszywającej się pod bank.",
+          tip: "Nie otwieraj podejrzanych załączników (np. .rar, .zip, .exe) ani nie klikaj linków w alarmujących wiadomościach.",
+          moneyDelta: 0,
+          peaceDelta: -1
+        },
+        checklist: "Socjotechnika (E-mail): Sprawdzaj pełny adres po znaku „@” i nie otwieraj podejrzanych załączników."
+      },
+
+      // === POZIOM 4: Przeglądarka + SMS o paczce ===
+      {
+        kind: "setting",
+        level: "Poziom 4 z 6 • Przeglądarka",
+        app: "Przeglądarka (Chrome / Safari)",
+        time: "Sobota, 14:00",
+        title: "Kontrola haseł i powtarzające się hasła",
+        text: "Przeglądarka oferuje sprawdzenie, czy Twoje zapisane hasła nie są zbyt słabe lub się nie powtarzają.",
+        safeLabel: "Uruchamiam kontrolę i zmieniam słabe hasła",
+        safeSub: "Ustawienia > Prywatność i bezpieczeństwo / Hasła",
+        skipLabel: "Ignoruję ostrzeżenie",
+        skipSub: "Łatwiej pamiętać jedno hasło",
+        safeResult: {
+          title: "Słabe ogniwa naprawione",
+          desc: "Gdy dochodzi do wycieku w małym sklepie, Twoje pozostałe konta są bezpieczne.",
+          tip: "Jedno hasło do wielu stron to jak jeden klucz do domu, auta i sejfu."
+        },
+        skipResult: {
+          title: "Efekt domina po wycieku ze sklepu",
+          desc: "Ponieważ używałeś tego samego hasła w kilku miejscach, ktoś loguje się na Twoje konto.",
+          tip: "Korzystaj z wbudowanego menedżera haseł w przeglądarce.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Przeglądarka: Uruchom kontrolę bezpieczeństwa i zmień słabe lub powtarzające się hasła."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 4 z 6 • Przeglądarka",
+        app: "Przeglądarka (Chrome / Safari)",
+        time: "Sobota, 14:20",
+        title: "Wyskakujące okienka i powiadomienia ze stron",
+        text: "Na stronie z pogodą kliknąłeś kiedyś „Zezwól na powiadomienia”. Teraz strony mogą wysyłać Ci komunikaty.",
+        safeLabel: "Blokuję powiadomienia z przypadkowych stron",
+        safeSub: "Ustawienia witryn > Powiadomienia / Wyskakujące okienka",
+        skipLabel: "Zostawiam bez zmian",
+        skipSub: "Nie przeszkadzało mi to dotąd",
+        safeResult: {
+          title: "Zero fałszywych alarmów",
+          desc: "Korzystasz z przeglądarki bez wyskakujących straszaków.",
+          tip: "Alerty typu „Wykryto 14 wirusów!” to zwykle natrętne powiadomienie ze strony, a nie prawdziwy wirus."
+        },
+        skipResult: {
+          title: "Fałszywy alarm o wirusach!",
+          desc: "Podczas kolacji wyskakuje czerwony napis: „TELEFON ZAINFEKOWANY! ZADZWOŃ NATYCHMIAST!”.",
+          tip: "Wyłącz powiadomienia z przypadkowych stron w ustawieniach przeglądarki.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Przeglądarka: Zablokuj wyskakujące okienka i natrętne powiadomienia ze stron."
+      },
+      {
+        kind: "attack",
+        level: "Poziom 4 z 6 • Test socjotechniki (NASK)",
+        app: "Fałszywy SMS",
+        time: "Sobota, 15:00",
+        title: "Dopłata 4,50 zł do przesyłki kurierskiej",
+        text: "Dostajesz SMS: „Twoja paczka została wstrzymana z powodu złej wagi. Dopłać 4,50 zł, klikając link: poczta-doplata-info.xyz, inaczej paczka wróci do nadawcy!”.",
+        triggers: ["Presja czasu", "Mała kwota na przynętę", "Fałszywy link"],
+        safeLabel: "Ignoruję link i sprawdzam paczkę u kuriera",
+        safeSub: "W razie wątpliwości wchodzę w oficjalną aplikację lub stronę",
+        skipLabel: "Dopłacam szybko te 4,50 zł",
+        skipSub: "To mała kwota, szkoda żeby paczka wróciła",
+        safeResult: {
+          title: "Oszczędziłeś pieniądze i dane karty!",
+          desc: "Wiesz, że SMS z dziwnym linkiem to pułapka. Status paczki sprawdzasz wyłącznie w oficjalnym serwisie lub aplikacji.",
+          tip: "Oszuści celowo proszą o drobną dopłatę, żeby uśpić czujność i wyłudzić dane karty lub logowania do banku."
+        },
+        skipResult: {
+          title: "Przez „4,50 zł” wpisujesz dane na fałszywej stronie!",
+          desc: "Link prowadzi do podrobionej bramki płatności. Oszuści przechwytują Twoje dane logowania do banku lub karty.",
+          tip: "Nigdy nie klikaj linków do dopłat w SMS-ach. Podejrzany SMS możesz też zgłosić (np. pod numer 8080).",
+          moneyDelta: -200,
+          peaceDelta: 0
+        },
+        checklist: "Socjotechnika (SMS): Nie klikaj linków o dopłatach do paczek lub rachunków."
+      },
+
+      // === POZIOM 5: Bank, BLIK + Telefon "na pracownika banku" ===
+      {
+        kind: "setting",
+        level: "Poziom 5 z 6 • Aplikacja bankowa i BLIK",
+        app: "Aplikacja bankowa i BLIK",
+        time: "Niedziela, 11:00",
+        title: "Dzienne limity na przelewy, BLIK-a i kartę",
+        text: "W aplikacji bankowej widzisz, że Twój domyślny limit dzienny na transakcje wynosi aż 5000 zł.",
+        safeLabel: "Obniżam limit dzienny do 200 zł",
+        safeSub: "W razie dużego zakupu mogę go chwilowo zwiększyć",
+        skipLabel: "Zostawiam wysoki limit 5000 zł",
+        skipSub: "Nie chcę nic zmieniać",
+        safeResult: {
+          title: "Limit działa jak poduszka bezpieczeństwa!",
+          desc: "Gdy ktoś próbuje pobrać dużą kwotę, bank automatycznie ją odrzuca: „Przekroczono limit dzienny”.",
+          tip: "Niski limit dzienny ogranicza potencjalne straty nawet w chwili nieuwagi."
+        },
+        skipResult: {
+          title: "Wysoki limit = brak hamulca!",
+          desc: "W momencie nieuwagi tracisz z konta dużą kwotę, bo limit 5000 zł nie zatrzymał transakcji.",
+          tip: "Ustaw limity dopasowane do codziennych wydatków (np. 200–300 zł).",
+          moneyDelta: -300,
+          peaceDelta: -1
+        },
+        checklist: "Bank i BLIK: Ustaw rozsądne dzienne limity dla przelewów, BLIK-a i płatności kartą."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 5 z 6 • Aplikacja bankowa i BLIK",
+        app: "Aplikacja bankowa i BLIK",
+        time: "Niedziela, 11:20",
+        title: "Powiadomienia push i potwierdzanie biometrią",
+        text: "Możesz włączyć natychmiastowe powiadomienia push o każdej operacji na koncie oraz potwierdzanie płatności PIN-em lub biometrią.",
+        safeLabel: "Włączam powiadomienia push i biometrię",
+        safeSub: "Widzę każdą próbę użycia konta od razu",
+        skipLabel: "Wyłączam, nie lubię powiadomień",
+        skipSub: "Sprawdzę historię w wolnej chwili",
+        safeResult: {
+          title: "Pełna kontrola nad każdą złotówką",
+          desc: "Od razu widzisz próbę autoryzacji i jednym kliknięciem ją odrzucasz.",
+          tip: "Powiadomienia push to Twój osobisty alarm bankowy."
+        },
+        skipResult: {
+          title: "Opóźniona reakcja",
+          desc: "Nie zauważasz próby obciążenia karty aż do poniedziałku.",
+          tip: "Włącz powiadomienia push o każdej transakcji.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Bank i BLIK: Włącz powiadomienia push i potwierdzanie PIN-em lub biometrią."
+      },
+      {
+        kind: "setting",
+        level: "Poziom 5 z 6 • Aplikacja bankowa i BLIK",
+        app: "Aplikacja bankowa i BLIK",
+        time: "Niedziela, 11:40",
+        title: "Lista zaufanych urządzeń i nieużywane funkcje",
+        text: "W liście urządzeń zaufanych wciąż widnieje Twój stary telefon z szuflady.",
+        safeLabel: "Usuwam stary telefon i zbędne funkcje",
+        safeSub: "Zostawiam tylko aktualny smartfon",
+        skipLabel: "Zostawiam jak jest",
+        skipSub: "Stary telefon leży w domu",
+        safeResult: {
+          title: "Wszystko domknięte na ostatni guzik",
+          desc: "Dostęp do banku ma wyłącznie Twój obecny telefon.",
+          tip: "Usuwaj stare telefony z listy urządzeń zaufanych zaraz po zmianie sprzętu."
+        },
+        skipResult: {
+          title: "Niepotrzebna furtka zostaje otwarta",
+          desc: "Stary telefon nadal może dawać dostęp do historii powiązanej z kontem.",
+          tip: "Regularnie przeglądaj listę zaufanych urządzeń w aplikacji bankowej.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Bank i BLIK: Przejrzyj listę zaufanych urządzeń i wyłącz nieużywane funkcje."
+      },
+      {
+        kind: "attack",
+        level: "Poziom 5 z 6 • Test socjotechniki (NASK)",
+        app: "Nieoczekiwany telefon",
+        time: "Niedziela, 12:00",
+        title: "„Pracownik banku” i aplikacja do zdalnego dostępu",
+        text: "Dzwoni telefon. Na ekranie wyświetla się nazwa Twojego banku! Głos mówi: „Ktoś włamał się na konto! Proszę NATYCHMIAST zainstalować aplikację pomocy technicznej i przelać środki na bezpieczne konto techniczne”.",
+        triggers: ["Podszywanie się pod instytucję", "Manipulowanie emocjami", "Presja czasu"],
+        safeLabel: "Rozłączam się i oddzwaniam na oficjalną infolinię",
+        safeSub: "Nie instaluję żadnej aplikacji za czyjąś namową",
+        skipLabel: "Instaluję aplikację i słucham poleceń",
+        skipSub: "Przecież na ekranie wyświetla się nazwa banku!",
+        safeResult: {
+          title: "Atak „na pracownika banku” rozbrojony!",
+          desc: "Rozłączasz się i dzwonisz na numer z odwrotu karty. Prawdziwy bank potwierdza: nikt z nich nie dzwonił.",
+          tip: "Wg poradnika NASK nazwa na ekranie może być sfałszowana. Prawdziwy bank ani policja nigdy nie każą instalować aplikacji do zdalnego dostępu ani przelewać środków na „konto techniczne”."
+        },
+        skipResult: {
+          title: "Przejęty ekran i utracone pieniądze!",
+          desc: "Aplikacja dała oszustowi zdalny podgląd i kontrolę nad telefonem. Z konta znika 200 zł.",
+          tip: "Nigdy nie instaluj aplikacji na prośbę osoby poznanej przez telefon. Rozłącz się i zweryfikuj sytuację samodzielnie.",
+          moneyDelta: -200,
+          peaceDelta: -1
+        },
+        checklist: "Socjotechnika (Telefon): Nie instaluj aplikacji za czyjąś namową i nie wierz w „konto techniczne”."
+      },
+
+      // === POZIOM 6: Wycieki danych, PESEL, BIK i dokumenty ===
+      {
+        kind: "leak",
+        level: "Poziom 6 z 6 • Wyciek danych i tożsamość",
+        app: "Rejestr PESEL (mObywatel / gov.pl / Urząd)",
+        time: "Niedziela, 18:00",
+        title: "Zastrzeżenie numeru PESEL na co dzień",
+        text: "W ostatnich miesiącach doszło do głośnych wycieków danych z różnych baz. Twój numer PESEL jest bezpłatny do zastrzeżenia w aplikacji mObywatel, na gov.pl (np. przez Profil Zaufany) albo osobiście w urzędzie gminy.",
+        triggers: ["Wyciek danych osobowych", "Ryzyko wyłudzenia pożyczki lub karty SIM"],
+        safeLabel: "Zastrzegam numer PESEL (np. w mObywatelu lub na gov.pl)",
+        safeSub: "W razie potrzeby mogę go cofnąć — ponowne zastrzeżenie po 30 min",
+        skipLabel: "Nie zastrzegam PESEL-u",
+        skipSub: "Przecież nie biorę teraz żadnego kredytu",
+        safeResult: {
+          title: "PESEL zastrzeżony — próba umowy zablokowana!",
+          desc: "Oszust próbuje na Twoje dane wyrobić duplikat karty SIM lub zaciągnąć pożyczkę, ale podmiot sprawdza rejestr PESEL i blokuje wniosek.",
+          tip: "Zastrzeżony PESEL chroni przed m.in. pożyczkami, kredytami, nowym kontem bankowym czy duplikatem karty SIM. Pamiętaj o 30-minutowej przerwie między zmianą statusu."
+        },
+        skipResult: {
+          title: "Ktoś próbuje zaciągnąć zobowiązanie na Twoje dane!",
+          desc: "Po wycieku danych oszust podejmuje próbę wyłudzenia finansowego na Twój PESEL. Zyskujesz sporo nerwów i konieczność wyjaśnień.",
+          tip: "Zastrzeżenie PESEL-u jest bezpłatne i możesz je zrealizować w mObywatelu, na gov.pl lub w urzędzie gminy (także przez pełnomocnika/opiekuna).",
+          moneyDelta: 0,
+          peaceDelta: -1
+        },
+        checklist: "Tożsamość: Zastrzeż numer PESEL (w mObywatelu, na gov.pl lub w urzędzie gminy)."
+      },
+      {
+        kind: "leak",
+        level: "Poziom 6 z 6 • Wyciek danych i tożsamość",
+        app: "bezpiecznedane.gov.pl i Alerty / Raport BIK",
+        time: "Niedziela, 18:30",
+        title: "Sprawdzanie wycieków i alerty o zapytaniach",
+        text: "Po fali wycieków możesz sprawdzić swój PESEL na bezpiecznedane.gov.pl oraz włączyć Alerty BIK / pobrać Raport BIK, żeby dostawać powiadomienia o zapytaniach z instytucji i monitoringu sieci.",
+        triggers: ["Cichy wyciek danych", "Opóźnione wykrycie nadużycia"],
+        safeLabel: "Sprawdzam wycieki i włączam alerty / przegląd BIK",
+        safeSub: "Łączę zastrzeżenie PESEL-u z bieżącym monitoringiem zapytań",
+        skipLabel: "Nie sprawdzam i nie włączam alertów",
+        skipSub: "Dowiem się, jak coś przyjdzie pocztą",
+        safeResult: {
+          title: "Wczesne ostrzeżenie zadziałało!",
+          desc: "Szybko zauważasz niepokojący sygnał, zmieniasz hasła tam, gdzie się powtarzały, i pilnujesz swoich kont.",
+          tip: "Sprawdzaj wycieki (np. bezpiecznedane.gov.pl), korzystaj z Alertów/Raportu BIK oraz nigdy nie powtarzaj tego samego hasła w wielu miejscach."
+        },
+        skipResult: {
+          title: "Wyciek pozostaje niezauważony za długo",
+          desc: "Twoje dane z wycieku trafiają do kolejnych baz spamowych i wyłudzeniowych, a Ty reagujesz z opóźnieniem.",
+          tip: "Połączenie zastrzeżenia PESEL-u z kontrolą wycieków i Alertami BIK daje Ci wgląd w to, czy ktoś pyta o Twoje dane.",
+          moneyDelta: 0,
+          peaceDelta: 0
+        },
+        checklist: "Wycieki danych: Sprawdzaj bezpiecznedane.gov.pl, rozważ Alerty/Raport BIK i zmieniaj powtarzające się hasła."
+      },
+      {
+        kind: "leak",
+        level: "Poziom 6 z 6 • Wyciek danych i tożsamość",
+        app: "Dokumenty i karty płatnicze",
+        time: "Niedziela, 19:00",
+        title: "Wyciek skanu dowodu lub danych karty",
+        text: "Dociera informacja, że w wyniku incydentu mogły wyciec dane Twojej karty płatniczej lub skan dowodu osobistego.",
+        triggers: ["Kompromitacja dokumentu lub karty", "Niepełna reakcja"],
+        safeLabel: "Zastrzegam kartę/dokument (w banku/BIK) i wyrabiam nowy dowód",
+        safeSub: "Działam natychmiast w systemach bankowych i urzędowych",
+        skipLabel: "Nic nie robię — może nic się nie stanie",
+        skipSub: "Przecież fizyczny dokument mam w portfelu",
+        safeResult: {
+          title: "Szybka reakcja zamknęła ryzyko!",
+          desc: "Zastrzeżona karta i unieważniony/zastrzeżony dokument nie posłużą już do wyłudzeń.",
+          tip: "Gdy wyciekną dane karty — od razu ją zastrzeż w banku. Gdy zagrożony jest dowód osobisty — zastrzeż go w systemie Dokumenty Zastrzeżone (np. przez bank lub portal BIK), zgłoś utratę/kradzież i wyrób nowy dokument."
+        },
+        skipResult: {
+          title: "Dane karty wykorzystane do płatności!",
+          desc: "Ktoś próbuje użyć wyciekłych danych karty do płatności online. Tracisz 200 zł, zanim zdążysz ją zablokować.",
+          tip: "Nie czekaj na pierwsze straty — przy wycieku danych karty od razu ją zastrzeż w aplikacji lub na infolinii banku.",
+          moneyDelta: -200,
+          peaceDelta: -1
+        },
+        checklist: "Reakcja na wyciek: Natychmiast zastrzeż wyciekłą kartę lub zagrożony dowód osobisty i zmień hasła."
+      }
+    ];
+
+    let currentIndex = 0;
+    let money = 1000;
+    let peace = 3;
+    let safeCount = 0;
+    let missedItems = [];
+
+    function updateHud() {
+      document.getElementById('hud-money').textContent = `💰 ${money} zł`;
+      document.getElementById('hud-peace').textContent = `❤️ ${Math.max(0, peace)}/3`;
+      const pct = Math.round((currentIndex / steps.length) * 100);
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startGame() {
+      currentIndex = 0;
+      money = 1000;
+      peace = 3;
+      safeCount = 0;
+      missedItems = [];
+      updateHud();
+      renderStep();
+      showScreen('screen-play');
+    }
+
+    function renderStep() {
+      const s = steps[currentIndex];
+      document.getElementById('hud-step').textContent = `${currentIndex + 1}/${steps.length}`;
+      document.getElementById('play-level-name').textContent = s.level;
+      document.getElementById('play-time').textContent = s.time;
+      document.getElementById('play-app-title').textContent = s.app;
+      document.getElementById('play-title').textContent = s.title;
+      document.getElementById('play-text').textContent = s.text;
+      document.getElementById('safe-label').textContent = s.safeLabel;
+      document.getElementById('safe-sub').textContent = s.safeSub;
+      document.getElementById('skip-label').textContent = s.skipLabel;
+      document.getElementById('skip-sub').textContent = s.skipSub;
+
+      const badge = document.getElementById('play-type-badge');
+      const box = document.getElementById('play-box');
+      const trigWrap = document.getElementById('play-triggers');
+      const trigList = document.getElementById('play-triggers-list');
+
+      if (s.kind === 'attack') {
+        badge.className = 'type-badge attack';
+        badge.textContent = '🎭 Próba oszustwa (NASK)';
+        box.className = 'scenario-box attack-box';
+      } else if (s.kind === 'leak') {
+        badge.className = 'type-badge leak';
+        badge.textContent = '🛡️ Wycieki danych i tożsamość';
+        box.className = 'scenario-box leak-box';
+      } else {
+        badge.className = 'type-badge setting';
+        badge.textContent = '🔒 Ustawienie aplikacji';
+        box.className = 'scenario-box';
+      }
+
+      if (s.triggers && s.triggers.length) {
+        trigWrap.style.display = 'flex';
+        trigList.innerHTML = s.triggers.map(t => `<span class="trigger-pill">${t}</span>`).join(' ');
+      } else {
+        trigWrap.style.display = 'none';
+      }
+
+      updateHud();
+    }
+
+    function choose(isSafe) {
+      const s = steps[currentIndex];
+      const box = document.getElementById('fb-box');
+      const pills = document.getElementById('fb-pills');
+      pills.innerHTML = '';
+
+      document.getElementById('fb-level-name').textContent = s.level;
+
+      if (isSafe) {
+        safeCount++;
+        box.className = 'result-box safe';
+        document.getElementById('fb-tag').textContent = s.kind === 'attack'
+          ? '✅ Atak odparty!'
+          : '✅ Dobry wybór — ochrona włączona';
+        document.getElementById('fb-title').textContent = s.safeResult.title;
+        document.getElementById('fb-desc').textContent = s.safeResult.desc;
+        document.getElementById('fb-tip').textContent = `💡 Wskazówka: ${s.safeResult.tip}`;
+        pills.innerHTML = `<span class="pill" style="color:#15803d;">+1 dobry wybór</span>`;
+      } else {
+        missedItems.push(s.checklist);
+        const mDelta = s.skipResult.moneyDelta || 0;
+        const pDelta = s.skipResult.peaceDelta || 0;
+        money = Math.max(0, money + mDelta);
+        peace = Math.max(0, peace + pDelta);
+
+        box.className = 'result-box danger';
+        document.getElementById('fb-tag').textContent = s.kind === 'attack'
+          ? '⚠️ Dałeś się złapać w pułapkę'
+          : '⚠️ Zabezpieczenie pominięte';
+        document.getElementById('fb-title').textContent = s.skipResult.title;
+        document.getElementById('fb-desc').textContent = s.skipResult.desc;
+        document.getElementById('fb-tip').textContent = `💡 Wskazówka: ${s.skipResult.tip}`;
+
+        if (mDelta < 0) {
+          pills.innerHTML += `<span class="pill" style="color:#b91c1c;">${mDelta} zł</span>`;
+        }
+        if (pDelta < 0) {
+          pills.innerHTML += `<span class="pill" style="color:#b91c1c;">${pDelta} ❤️ Spokój</span>`;
+        }
+        if (mDelta === 0 && pDelta === 0) {
+          pills.innerHTML += `<span class="pill" style="color:#b45309;">Zapisano do nadrobienia</span>`;
+        }
+      }
+
+      document.getElementById('btn-next').textContent =
+        currentIndex === steps.length - 1 ? 'Zobacz podsumowanie weekendu' : 'Dalej';
+
+      updateHud();
+      showScreen('screen-feedback');
+    }
+
+    function nextStep() {
+      currentIndex++;
+      if (currentIndex >= steps.length) {
+        showEnding();
+      } else {
+        renderStep();
+        showScreen('screen-play');
+      }
+    }
+
+    function showEnding() {
+      document.getElementById('hud-step').textContent = 'Koniec';
+      document.getElementById('progress-fill').style.width = '100%';
+      document.getElementById('end-money').textContent = `${money} zł`;
+      document.getElementById('end-peace').textContent = `${peace}/3`;
+      document.getElementById('end-score').textContent = `${safeCount}/${steps.length}`;
+
+      let icon = '🛡️';
+      let title = 'Cyfrowa Twierdza';
+      let desc = 'Świetna robota! Zabezpieczenia w aplikacjach, czujność wobec socjotechniki i ochrona tożsamości zadziałały bez zarzutu.';
+
+      if (money === 1000 && peace >= 2 && safeCount >= 15) {
+        icon = '✅';
+        title = 'Ocalony w Ostatniej Chwili';
+        desc = 'Pieniądze są bezpieczne, a najważniejsze ataki i ryzyka wycieków zostały opanowane. Zostało kilka drobnych rzeczy do poprawy.';
+      } else if (money < 1000 && peace >= 1) {
+        icon = '💸';
+        title = 'Kosztowna Lekcja';
+        desc = 'Brak zabezpieczeń, pułapka socjotechniczna lub wyciek danych dały się we znaki. Dobrze, że to tylko gra — włącz ochronę już dziś!';
+      } else if (peace === 0 || safeCount < 10) {
+        icon = '🚨';
+        title = 'Przejęty Weekend';
+        desc = 'Oszuści i skutki wycieków miały ułatwione zadanie. Sprawdź listę poniżej i zamknij przed nimi drzwi.';
+      }
+
+      document.getElementById('end-icon').textContent = icon;
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-desc').textContent = desc;
+
+      const wrap = document.getElementById('end-missed-wrap');
+      if (missedItems.length === 0) {
+        wrap.innerHTML = `<div class="all-good">🎉 <strong>Brawo!</strong> Nie pominąłeś ani jednego zabezpieczenia, rozpoznałeś wszystkie próby manipulacji i zadbałeś o ochronę przed wyciekami danych.</div>`;
+      } else {
+        const listHtml = missedItems.map(item => `<li>${item}</li>`).join('');
+        wrap.innerHTML = `
+          <div class="missed-list">
+            <h3>Twoja check-lista do nadrobienia (${missedItems.length}):</h3>
+            <ul>${listHtml}</ul>
+          </div>
+        `;
+      }
+
+      showScreen('screen-end');
+    }
+  </script>
+</body>
+</html>
